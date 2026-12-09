@@ -1,0 +1,453 @@
+.app-shell {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2.75rem;
+}
+
+.hero-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 1.75rem;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hero-header h1 {
+  font-size: clamp(1.9rem, 4vw, 2.85rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.hero-description {
+  max-width: 60ch;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.catalog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.section-heading h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.model-count {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.plant-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+.plant-card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 1.05rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.plant-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.plant-card:focus-visible,
+.reset-view-btn:focus-visible,
+.ar-launch-btn:focus-visible {
+  outline: 3px solid rgba(34, 84, 61, 0.32);
+  outline-offset: 2px;
+}
+
+.plant-card.is-selected {
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9f4 100%);
+  box-shadow: 0 10px 26px rgba(34, 84, 61, 0.12);
+}
+
+.plant-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.plant-category {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.plant-active-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.plant-card-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.plant-card-name {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.plant-card-scientific {
+  font-size: 0.88rem;
+  font-style: italic;
+  color: var(--text);
+}
+
+.plant-card-description {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.plant-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+}
+
+.plant-card-meta span {
+  background: var(--surface-muted);
+  color: var(--text-strong);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.plant-card-file {
+  padding-top: 0.2rem;
+}
+
+.viewer-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.2rem;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.viewer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.viewer-kicker {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 0.15rem;
+}
+
+.viewer-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.2;
+}
+
+.viewer-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.reset-view-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.reset-view-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
+}
+
+.reset-view-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.viewer-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(360px, 58vh, 600px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface-stage);
+  border: 1px solid var(--border);
+}
+
+.plant-model-viewer {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+}
+
+.mv-slot-hidden {
+  display: none;
+}
+
+.ar-launch-btn {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.05rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(27, 67, 50, 0.28);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.ar-launch-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.ar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.viewer-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(245, 247, 242, 0.72);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.viewer-overlay-error {
+  pointer-events: auto;
+}
+
+.loader-card {
+  width: min(300px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.loader-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: spin 0.85s linear infinite;
+}
+
+.loader-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.loader-sublabel {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.loader-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.loader-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.loader-percent {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.viewer-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.viewer-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.viewer-hints span::before {
+  content: '• ';
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ar-notice {
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+}
+
+.ar-notice-warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+.ar-notice-ready {
+  background: var(--ready-bg);
+  border-color: var(--ready-border);
+  color: var(--ready-text);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .studio-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .plant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 1.15rem 0.9rem 2rem;
+  }
+
+  .plant-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .viewer-panel {
+    padding: 0.95rem;
+    border-radius: 16px;
+  }
+
+  .viewer-stage {
+    height: clamp(320px, 52vh, 440px);
+  }
+
+  .ar-launch-btn {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    justify-content: center;
+  }
+}
