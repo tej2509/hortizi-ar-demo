@@ -1,6 +1,36 @@
 import '@google/model-viewer'
 import { useEffect, useRef, useState } from 'react'
 
+// Production order: WebXR first, Scene Viewer second, Quick Look for iOS.
+// Append ?ar=scene-viewer to the page URL to isolate Scene Viewer on a device.
+const AR_MODES_DEFAULT = 'webxr scene-viewer quick-look'
+const AR_MODES_ALLOWED = new Set(['webxr', 'scene-viewer', 'quick-look'])
+
+function getArModes() {
+  if (typeof window === 'undefined') return AR_MODES_DEFAULT
+  const override = new URLSearchParams(window.location.search).get('ar')
+  const modes = (override ?? '').split(/[\s,]+/).filter((m) => AR_MODES_ALLOWED.has(m))
+  return modes.length > 0 ? modes.join(' ') : AR_MODES_DEFAULT
+}
+
+// Documented Scene Viewer intent (package com.google.ar.core). Used as a plain <a href>, so the
+// browser handles it natively inside the tap gesture, independent of model-viewer's async click.
+function buildSceneViewerIntent(modelUrl, title) {
+  const pageUrl = window.location.href.split('#')[0]
+  const params = new URLSearchParams({
+    file: modelUrl,
+    mode: 'ar_preferred',
+    title,
+    link: pageUrl,
+    disable_occlusion: 'true',
+  })
+  return (
+    `intent://arvr.google.com/scene-viewer/1.0?${params.toString()}` +
+    `#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;` +
+    `S.browser_fallback_url=${encodeURIComponent(pageUrl)};end;`
+  )
+}
+
 export function PlantViewer({ plant }) {
   const viewerRef = useRef(null)
   const [loadState, setLoadState] = useState('loading')
@@ -13,6 +43,11 @@ export function PlantViewer({ plant }) {
     typeof window !== 'undefined'
       ? new URL(plant.modelUrl.replace(/^\//, ''), new URL(import.meta.env.BASE_URL, window.location.origin)).href
       : plant.modelUrl
+
+  const arModes = getArModes()
+  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+  const sceneViewerHref =
+    isAndroid && typeof window !== 'undefined' ? buildSceneViewerIntent(resolvedModelUrl, plant.name) : null
 
   useEffect(() => {
     const el = viewerRef.current
@@ -155,7 +190,7 @@ export function PlantViewer({ plant }) {
           loading="eager"
           reveal="auto"
           ar={true}
-          ar-modes="scene-viewer webxr quick-look"
+          ar-modes={arModes}
           ar-placement="floor"
           shadow-intensity="1"
           environment-image="neutral"
@@ -202,6 +237,12 @@ export function PlantViewer({ plant }) {
           <span>Scroll or pinch to zoom</span>
           <span>Floor AR placement</span>
         </div>
+
+        {sceneViewerHref && (
+          <a className="ar-direct-link" href={sceneViewerHref}>
+            AR not opening? Launch Google Scene Viewer directly
+          </a>
+        )}
 
         {arStatus === 'failed' && (
           <div className="ar-notice ar-notice-warning" role="status">
