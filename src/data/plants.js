@@ -1,5 +1,17 @@
 export const PLANTS = [
   {
+    id: 'china-doll',
+    name: 'China Doll',
+    scientificName: 'Radermachera sinica',
+    modelUrl: '/models/radermachera_sinica.glb',
+    fileName: 'radermachera_sinica.glb',
+    category: 'Indoor Shrub-Tree',
+    light: 'Bright indirect light',
+    placement: 'Floor placement',
+    description:
+      'Upright, densely clustered bipinnate foliage in a 20-faceted harlequin ceramic planter ready for interactive 3D and AR preview.',
+  },
+  {
     id: 'areca-palm',
     name: 'Areca Palm',
     scientificName: 'Dypsis lutescens',
