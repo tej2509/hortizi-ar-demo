@@ -1,5 +1,6 @@
 import '@google/model-viewer'
 import { useEffect, useRef, useState } from 'react'
+import { getActivePlantAsset, PLANTERS } from '../data/plants'
 
 // Production order: WebXR first, Scene Viewer second, Quick Look for iOS.
 // Append ?ar=scene-viewer to the page URL to isolate Scene Viewer on a device.
@@ -11,6 +12,15 @@ function getArModes() {
   const override = new URLSearchParams(window.location.search).get('ar')
   const modes = (override ?? '').split(/[\s,]+/).filter((m) => AR_MODES_ALLOWED.has(m))
   return modes.length > 0 ? modes.join(' ') : AR_MODES_DEFAULT
+}
+
+function buildAbsoluteModelUrl(relativePath, assetTag) {
+  if (typeof window === 'undefined') return relativePath
+  const url = new URL(relativePath.replace(/^\//, ''), new URL(import.meta.env.BASE_URL, window.location.origin))
+  if (assetTag) {
+    url.searchParams.set('v', assetTag)
+  }
+  return url.href
 }
 
 // Documented Scene Viewer intent (package com.google.ar.core). Used as a plain <a href>, so the
@@ -31,23 +41,31 @@ function buildSceneViewerIntent(modelUrl, title) {
   )
 }
 
-export function PlantViewer({ plant }) {
+export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onResetPlanter }) {
   const viewerRef = useRef(null)
   const [loadState, setLoadState] = useState('loading')
+  const [loadedModelUrl, setLoadedModelUrl] = useState(null)
   const [progress, setProgress] = useState(0)
   const [arAvailable, setArAvailable] = useState(null)
   const [arStatus, setArStatus] = useState('not-presenting')
+  const [arLaunchError, setArLaunchError] = useState(null)
+  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false)
 
-  // Resolve to an absolute URL so external viewers (e.g. Android Scene Viewer) receive a full origin-qualified model URL.
-  const resolvedModelUrl =
-    typeof window !== 'undefined'
-      ? new URL(plant.modelUrl.replace(/^\//, ''), new URL(import.meta.env.BASE_URL, window.location.origin)).href
-      : plant.modelUrl
+  const activeAsset = getActivePlantAsset(plant, selectedPlanterId)
+  const resolvedModelUrl = buildAbsoluteModelUrl(activeAsset.modelUrl, activeAsset.assetTag)
+  const isModelReady = loadState === 'loaded' && loadedModelUrl === resolvedModelUrl
+  const compatiblePlanters = plant.isModular
+    ? plant.compatiblePlanterIds.map((id) => PLANTERS[id]).filter(Boolean)
+    : []
 
   const arModes = getArModes()
+  const showCustomizer = Boolean(plant.isModular && isCustomizerOpen)
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+  const arTitle = activeAsset.planter ? `${plant.name} — ${activeAsset.planter.name}` : plant.name
   const sceneViewerHref =
-    isAndroid && typeof window !== 'undefined' ? buildSceneViewerIntent(resolvedModelUrl, plant.name) : null
+    isAndroid && isModelReady && typeof window !== 'undefined'
+      ? buildSceneViewerIntent(resolvedModelUrl, arTitle)
+      : null
 
   useEffect(() => {
     const el = viewerRef.current
@@ -58,9 +76,11 @@ export function PlantViewer({ plant }) {
     let fallbackTimer = null
 
     setLoadState('loading')
+    setLoadedModelUrl(null)
     setProgress(0)
     setArAvailable(null)
     setArStatus('not-presenting')
+    setArLaunchError(null)
 
     const syncArAvailability = () => {
       if (!cancelled && typeof el.canActivateAR === 'boolean') {
@@ -69,22 +89,32 @@ export function PlantViewer({ plant }) {
     }
 
     const handleProgress = (event) => {
+      if (cancelled) return
       const ratio = event?.detail?.totalProgress ?? 0
       setProgress(Math.round(ratio * 100))
     }
 
     const handleLoad = () => {
+      if (cancelled) return
+      // Prevent stale model load events from unlocking AR for a different selection.
+      if (el.getAttribute('src') !== resolvedModelUrl && el.src !== resolvedModelUrl) {
+        return
+      }
       setLoadState('loaded')
+      setLoadedModelUrl(resolvedModelUrl)
       setProgress(100)
       syncArAvailability()
     }
 
     const handleError = () => {
+      if (cancelled) return
       setLoadState('error')
+      setLoadedModelUrl(null)
       syncArAvailability()
     }
 
     const handleArStatus = (event) => {
+      if (cancelled) return
       const nextStatus = event?.detail?.status ?? 'not-presenting'
       setArStatus(nextStatus)
       syncArAvailability()
@@ -146,7 +176,7 @@ export function PlantViewer({ plant }) {
       el.removeEventListener('error', handleError)
       el.removeEventListener('ar-status', handleArStatus)
     }
-  }, [plant.id])
+  }, [resolvedModelUrl])
 
   const handleResetView = () => {
     const el = viewerRef.current
@@ -158,33 +188,132 @@ export function PlantViewer({ plant }) {
     }
   }
 
+  const handleArLaunch = async (event) => {
+    const el = viewerRef.current
+    if (!el || !isModelReady) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    const activeSrc = el.src || el.getAttribute('src')
+    if (activeSrc !== resolvedModelUrl) {
+      event.preventDefault()
+      event.stopPropagation()
+      setArLaunchError('Active model is still updating. Please wait a moment and try again.')
+      return
+    }
+    setArLaunchError(null)
+  }
+
   return (
-    <section className="viewer-panel" aria-label={`3D and AR viewer for ${plant.name}`}>
+    <section className="viewer-panel" aria-label={`3D and AR viewer for ${arTitle}`}>
       <div className="viewer-header">
         <div>
           <span className="viewer-kicker">{plant.category}</span>
           <h2 className="viewer-title">{plant.name}</h2>
           <p className="viewer-subtitle">
-            {plant.scientificName} · <code>{plant.fileName}</code>
+            {plant.scientificName}
+            {activeAsset.planter && (
+              <>
+                {' '}
+                · {activeAsset.planter.name}
+                {activeAsset.totalHeightM ? ` (~${activeAsset.totalHeightM.toFixed(2)} m)` : ''}
+              </>
+            )}{' '}
+            · <code>{activeAsset.fileName}</code>
           </p>
         </div>
 
-        <button
-          type="button"
-          className="reset-view-btn"
-          onClick={handleResetView}
-          disabled={loadState !== 'loaded'}
-        >
-          Reset View
-        </button>
+        <div className="viewer-header-actions">
+          {plant.isModular && (
+            <button
+              type="button"
+              className={`customize-toggle-btn${showCustomizer ? ' is-open' : ''}`}
+              onClick={() => setIsCustomizerOpen((prev) => !prev)}
+              aria-expanded={showCustomizer}
+              aria-controls="viewer-planter-customizer"
+            >
+              {showCustomizer ? 'Hide Planters' : 'Customize Your Plant'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="reset-view-btn"
+            onClick={handleResetView}
+            disabled={!isModelReady}
+          >
+            Reset View
+          </button>
+        </div>
       </div>
+
+      {showCustomizer && (
+        <div
+          id="viewer-planter-customizer"
+          className="viewer-customizer"
+          role="region"
+          aria-label={`Compatible planters for ${plant.name}`}
+        >
+          <div className="viewer-customizer-head">
+            <span className="viewer-customizer-title">
+              Compatible Planters ({compatiblePlanters.length})
+            </span>
+            {!activeAsset.isDefaultPlanter && (
+              <button type="button" className="reset-planter-btn" onClick={onResetPlanter}>
+                Reset to Default
+              </button>
+            )}
+          </div>
+
+          <div className="viewer-planter-grid">
+            {compatiblePlanters.map((planter) => {
+              const isSelected = planter.id === activeAsset.planter?.id
+              const isDefault = planter.id === plant.defaultPlanterId
+              const combo = plant.combos?.[planter.id]
+              return (
+                <button
+                  key={planter.id}
+                  type="button"
+                  className={`viewer-planter-card${isSelected ? ' is-selected' : ''}`}
+                  onClick={() => onSelectPlanter(planter.id)}
+                  aria-pressed={isSelected}
+                >
+                  <img
+                    className="viewer-planter-thumb"
+                    src={planter.previewImg}
+                    alt={planter.name}
+                    loading="lazy"
+                  />
+                  <div className="viewer-planter-meta">
+                    <div className="viewer-planter-name-row">
+                      <span
+                        className="planter-dot"
+                        style={{ backgroundColor: planter.swatch }}
+                        aria-hidden="true"
+                      />
+                      <strong>{planter.name}</strong>
+                    </div>
+                    <span className="viewer-planter-sub">{planter.subtitle}</span>
+                    <div className="viewer-planter-tags">
+                      {isDefault && <span className="planter-tag">Default</span>}
+                      {combo?.sizeMb && <span className="planter-tag">{combo.sizeMb.toFixed(2)} MB</span>}
+                      {isSelected && <span className="planter-tag planter-tag-active">Selected</span>}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="viewer-stage">
         <model-viewer
-          key={plant.id}
+          key={activeAsset.comboId}
           ref={viewerRef}
           src={resolvedModelUrl}
-          alt={`3D model of ${plant.name}`}
+          alt={`3D model of ${arTitle}`}
           camera-controls={true}
           touch-action="pan-y"
           loading="eager"
@@ -198,11 +327,17 @@ export function PlantViewer({ plant }) {
           className="plant-model-viewer"
         >
           <div slot="progress-bar" className="mv-slot-hidden" aria-hidden="true" />
-          <button slot="ar-button" className="ar-launch-btn" type="button">
+          <button
+            slot="ar-button"
+            className="ar-launch-btn"
+            type="button"
+            disabled={!isModelReady}
+            onClick={handleArLaunch}
+          >
             <span className="ar-icon" aria-hidden="true">
               AR
             </span>
-            View on Your Floor
+            {isModelReady ? 'View on Your Floor' : 'Loading Model…'}
           </button>
         </model-viewer>
 
@@ -210,7 +345,9 @@ export function PlantViewer({ plant }) {
           <div className="viewer-overlay" role="status" aria-live="polite">
             <div className="loader-card">
               <div className="loader-spinner" aria-hidden="true" />
-              <p className="loader-label">Loading 3D plant model…</p>
+              <p className="loader-label">
+                Loading {activeAsset.planter ? `${plant.name} (${activeAsset.planter.name})` : '3D plant model'}…
+              </p>
               <div className="loader-bar-track" aria-hidden="true">
                 <div className="loader-bar-fill" style={{ width: `${Math.max(progress, 8)}%` }} />
               </div>
@@ -222,9 +359,9 @@ export function PlantViewer({ plant }) {
         {loadState === 'error' && (
           <div className="viewer-overlay viewer-overlay-error" role="alert">
             <div className="loader-card">
-              <p className="loader-label">Unable to load {plant.fileName}</p>
+              <p className="loader-label">Unable to load {activeAsset.fileName}</p>
               <p className="loader-sublabel">
-                Check that the GLB file is present in <code>public/models/</code> and reload the page.
+                Check that the GLB file exists at <code>{activeAsset.modelUrl}</code> and try again.
               </p>
             </div>
           </div>
@@ -240,8 +377,20 @@ export function PlantViewer({ plant }) {
 
         {sceneViewerHref && (
           <a className="ar-direct-link" href={sceneViewerHref}>
-            AR not opening? Launch Google Scene Viewer directly
+            AR not opening? Launch Google Scene Viewer directly ({activeAsset.planter?.name ?? plant.name})
           </a>
+        )}
+
+        {arLaunchError && (
+          <div className="ar-notice ar-notice-warning" role="alert">
+            {arLaunchError}
+          </div>
+        )}
+
+        {!plant.isModular && (
+          <div className="ar-notice" role="status">
+            This specimen uses its original combined model and does not yet have interchangeable planters.
+          </div>
         )}
 
         {arStatus === 'failed' && (
@@ -259,10 +408,10 @@ export function PlantViewer({ plant }) {
           </div>
         )}
 
-        {arStatus !== 'failed' && arAvailable === true && (
+        {arStatus !== 'failed' && arAvailable === true && isModelReady && (
           <div className="ar-notice ar-notice-ready" role="status">
             AR is supported on this device. Tap <strong>View on Your Floor</strong> inside the 3D viewer to launch floor
-            placement.
+            placement for <strong>{arTitle}</strong>.
           </div>
         )}
       </div>

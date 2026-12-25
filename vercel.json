@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/modular-ar-demo",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/models/(.*)\\.glb",

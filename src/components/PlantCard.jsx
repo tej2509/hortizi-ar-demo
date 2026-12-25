@@ -1,4 +1,4 @@
-export function PlantCard({ plant, isSelected, onSelect }) {
+export function PlantCard({ plant, activePlanter, isCustomized, isSelected, onSelect }) {
   return (
     <button
       type="button"
@@ -23,8 +23,18 @@ export function PlantCard({ plant, isSelected, onSelect }) {
         <span>{plant.placement}</span>
       </div>
 
+      {activePlanter && (
+        <div className="plant-card-planter">
+          <span className="planter-dot" style={{ backgroundColor: activePlanter.swatch }} aria-hidden="true" />
+          <span>
+            {activePlanter.name}
+            {isCustomized ? ' · Customized' : ' · Default'}
+          </span>
+        </div>
+      )}
+
       <div className="plant-card-file">
-        <code>{plant.fileName}</code>
+        <code>{plant.isModular ? `${plant.compatiblePlanterIds.length} compatible planters` : plant.fileName}</code>
       </div>
     </button>
   )
