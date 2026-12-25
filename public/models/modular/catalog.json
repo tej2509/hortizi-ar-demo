@@ -1,0 +1,232 @@
+{
+  "schemaVersion": "1.0.0",
+  "standard": {
+    "format": "glb",
+    "glTFVersion": "2.0",
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "units": "meters",
+    "plantOrigin": "soil_line_stem_centroid",
+    "plantRootTuckRangeM": [-0.03, -0.015],
+    "planterOrigin": "bottom_center_floor",
+    "attachmentNodeName": "plant_anchor"
+  },
+  "sizeClasses": {
+    "S": { "label": "Small", "innerOpeningRangeM": [0.15, 0.22] },
+    "M": { "label": "Medium", "innerOpeningRangeM": [0.23, 0.33] },
+    "L": { "label": "Large", "innerOpeningRangeM": [0.34, 0.44] },
+    "XL": { "label": "Extra Large", "innerOpeningRangeM": [0.45, 0.65] }
+  },
+  "plants": [
+    {
+      "id": "lobby_shrub",
+      "name": "Lobby Shrub-Tree",
+      "scientificName": "Indoor Ficus / Shrub Specimen",
+      "modelUrl": "/models/modular/plants/lobby_shrub.glb",
+      "sourceOriginal": "/models/lobby_shrub_planter.glb",
+      "environment": "indoor",
+      "category": "Indoor Architectural",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_pbr",
+      "defaultPlanterId": "espresso_square_60",
+      "compatibleSizeClasses": ["L", "XL"],
+      "compatiblePlanterIds": ["espresso_square_60", "harlequin_ceramic_40"],
+      "dimensionsM": {
+        "width": 0.8665,
+        "height": 1.6909,
+        "depth": 0.8956
+      },
+      "rootTuckDepthM": 0.017,
+      "stemClusterRadiusM": 0.055,
+      "originOffsetFromOriginal": [0.0, 0.756, 0.0],
+      "compression": "KHR_draco_mesh_compression",
+      "metrics": {
+        "sizeBytes": 875728,
+        "sizeMb": 0.835,
+        "renderedTris": 117460,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0
+      },
+      "description": "Tall multi-stem indoor shrub-tree separated from its original espresso square planter. Trunks extend 1.7 cm below soil origin for clean seating."
+    },
+    {
+      "id": "china_doll",
+      "name": "China Doll",
+      "scientificName": "Radermachera sinica",
+      "modelUrl": "/models/modular/plants/china_doll.glb",
+      "sourceOriginal": "/models/radermachera_sinica.glb",
+      "environment": "indoor",
+      "category": "Indoor Shrub-Tree",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_pbr",
+      "defaultPlanterId": "harlequin_ceramic_40",
+      "compatibleSizeClasses": ["L", "XL"],
+      "compatiblePlanterIds": ["harlequin_ceramic_40", "espresso_square_60"],
+      "dimensionsM": {
+        "width": 0.6754,
+        "height": 0.906,
+        "depth": 0.6546
+      },
+      "rootTuckDepthM": 0.0249,
+      "stemClusterRadiusM": 0.049,
+      "originOffsetFromOriginal": [0.0, 0.4285, 0.0],
+      "compression": "KHR_draco_mesh_compression",
+      "metrics": {
+        "sizeBytes": 1952340,
+        "sizeMb": 1.862,
+        "renderedTris": 393134,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0
+      },
+      "description": "Upright, densely clustered bipinnate foliage separated from its original harlequin ceramic planter. Trunks extend 2.5 cm below soil origin."
+    },
+    {
+      "id": "areca_palm",
+      "name": "Areca Palm",
+      "scientificName": "Dypsis lutescens",
+      "modelUrl": "/models/modular/plants/areca_palm.glb",
+      "sourceOriginal": "/models/areca_palm.glb",
+      "environment": "indoor",
+      "category": "Indoor Tropical",
+      "light": "Bright indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "dark_ribbed_ceramic_21",
+      "compatibleSizeClasses": ["S", "M", "L"],
+      "compatiblePlanterIds": ["dark_ribbed_ceramic_21", "harlequin_ceramic_40"],
+      "dimensionsM": {
+        "width": 0.8865,
+        "height": 1.3511,
+        "depth": 1.0004
+      },
+      "rootTuckDepthM": 0.025,
+      "stemClusterRadiusM": 0.058,
+      "originOffsetFromOriginal": [-0.0095, 0.0608, 0.0057],
+      "compression": "none",
+      "textureResolution": "2000x2000",
+      "sharedAtlasNote": "Shares arch75_024_diffuse and arch75_024_bump JPEG atlas with dark_ribbed_ceramic_21.glb; combined runtime/pre-baked GLBs can deduplicate these two images.",
+      "metrics": {
+        "sizeBytes": 2913296,
+        "sizeMb": 2.778,
+        "renderedTris": 13146,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 2
+      },
+      "description": "Graceful arching palm fronds separated from the original pot. Buried stem and leaf-sheath bases trimmed to 2.5 cm below soil line; transforms applied."
+    }
+  ],
+  "planters": [
+    {
+      "id": "espresso_square_60",
+      "name": "Espresso Wood Square Planter (60 cm)",
+      "modelUrl": "/models/modular/planters/espresso_square_60.glb",
+      "sourceOriginal": "/models/lobby_shrub_planter.glb",
+      "environment": "indoor",
+      "sizeClass": "XL",
+      "shape": "square",
+      "visualStyle": "stylized_pbr",
+      "surfaceDressing": "Black lava rock center with white/grey river stone border over dark soil",
+      "dimensionsM": {
+        "width": 0.6,
+        "height": 0.85,
+        "depth": 0.6
+      },
+      "innerOpeningM": {
+        "shape": "square",
+        "width": 0.5034,
+        "depth": 0.5034
+      },
+      "soilHeightM": 0.756,
+      "soilRecessFromRimM": 0.094,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.756, 0.0],
+      "compatiblePlantIds": ["lobby_shrub", "china_doll"],
+      "compression": "KHR_draco_mesh_compression",
+      "metrics": {
+        "sizeBytes": 291040,
+        "sizeMb": 0.278,
+        "renderedTris": 25196,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0
+      }
+    },
+    {
+      "id": "harlequin_ceramic_40",
+      "name": "Harlequin Ceramic Cylinder Planter (40 cm)",
+      "modelUrl": "/models/modular/planters/harlequin_ceramic_40.glb",
+      "sourceOriginal": "/models/radermachera_sinica.glb",
+      "environment": "indoor",
+      "sizeClass": "L",
+      "shape": "round",
+      "visualStyle": "stylized_pbr",
+      "surfaceDressing": "Layered bark mulch chips and nuggets over organic soil",
+      "dimensionsM": {
+        "width": 0.4,
+        "height": 0.46,
+        "depth": 0.4
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.3468
+      },
+      "soilHeightM": 0.4285,
+      "soilRecessFromRimM": 0.0315,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.4285, 0.0],
+      "compatiblePlantIds": ["china_doll", "lobby_shrub", "areca_palm"],
+      "compression": "KHR_draco_mesh_compression",
+      "metrics": {
+        "sizeBytes": 387192,
+        "sizeMb": 0.369,
+        "renderedTris": 38616,
+        "drawCalls": 9,
+        "materials": 9,
+        "images": 0
+      }
+    },
+    {
+      "id": "dark_ribbed_ceramic_21",
+      "name": "Dark Ribbed Ceramic Planter (21 cm)",
+      "modelUrl": "/models/modular/planters/dark_ribbed_ceramic_21.glb",
+      "sourceOriginal": "/models/areca_palm.glb",
+      "environment": "indoor",
+      "sizeClass": "S",
+      "shape": "round",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Textured dark soil disc (normals corrected upward +Y, pot bottom cap restored)",
+      "dimensionsM": {
+        "width": 0.211,
+        "height": 0.2845,
+        "depth": 0.211
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.1522
+      },
+      "soilHeightM": 0.2659,
+      "soilRecessFromRimM": 0.0186,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.2659, 0.0],
+      "compatiblePlantIds": ["areca_palm"],
+      "compression": "none",
+      "textureResolution": "2000x2000",
+      "metrics": {
+        "sizeBytes": 2683324,
+        "sizeMb": 2.559,
+        "renderedTris": 7308,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 2
+      }
+    }
+  ],
+  "excludedAssets": [
+    {
+      "file": "/models/Untitled.glb",
+      "reason": "Excluded per Phase 1 decision: open woven wicker vase with cut flowering branches (no soil geometry), 96.09 MB / 1.94M triangles, required KHR_texture_transform. Original file preserved untouched."
+    }
+  ]
+}
