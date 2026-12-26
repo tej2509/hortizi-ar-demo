@@ -3,6 +3,10 @@
     {
       "source": "/modular-ar-demo",
       "destination": "/index.html"
+    },
+    {
+      "source": "/plants/:plantId",
+      "destination": "/index.html"
     }
   ],
   "headers": [

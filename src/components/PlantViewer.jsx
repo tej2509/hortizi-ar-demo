@@ -14,11 +14,14 @@ function getArModes() {
   return modes.length > 0 ? modes.join(' ') : AR_MODES_DEFAULT
 }
 
-function buildAbsoluteModelUrl(relativePath, assetTag) {
+function buildAbsoluteModelUrl(relativePath, assetTag, retryCount = 0) {
   if (typeof window === 'undefined') return relativePath
   const url = new URL(relativePath.replace(/^\//, ''), new URL(import.meta.env.BASE_URL, window.location.origin))
   if (assetTag) {
     url.searchParams.set('v', assetTag)
+  }
+  if (retryCount > 0) {
+    url.searchParams.set('retry', String(retryCount))
   }
   return url.href
 }
@@ -46,6 +49,9 @@ function detectMobileDevice() {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
 }
 
+// Module-scoped retry counts keyed by comboId so counts survive catalogue <-> detail navigation.
+const sessionRetryCounts = {}
+
 export function PlantViewer({ plant, selectedPlanterId }) {
   const viewerRef = useRef(null)
   const [loadState, setLoadState] = useState('loading')
@@ -54,10 +60,13 @@ export function PlantViewer({ plant, selectedPlanterId }) {
   const [arAvailable, setArAvailable] = useState(null)
   const [arStatus, setArStatus] = useState('not-presenting')
   const [arLaunchError, setArLaunchError] = useState(null)
-  const [retryNonce, setRetryNonce] = useState(0)
+  // Session-scoped retry counts keyed by comboId; never reset on switch, unmount, or load success.
+  const [retryCountsByCombo, setRetryCountsByCombo] = useState(() => ({ ...sessionRetryCounts }))
 
   const activeAsset = getActivePlantAsset(plant, selectedPlanterId)
-  const resolvedModelUrl = buildAbsoluteModelUrl(activeAsset.modelUrl, activeAsset.assetTag)
+  const comboId = activeAsset.comboId
+  const retryNonce = retryCountsByCombo[comboId] ?? 0
+  const resolvedModelUrl = buildAbsoluteModelUrl(activeAsset.modelUrl, activeAsset.assetTag, retryNonce)
   const isModelReady = loadState === 'loaded' && loadedModelUrl === resolvedModelUrl
 
   const arModes = getArModes()
@@ -191,10 +200,15 @@ export function PlantViewer({ plant, selectedPlanterId }) {
   }
 
   const handleRetryModel = () => {
+    const nextRetry = (sessionRetryCounts[comboId] ?? 0) + 1
+    sessionRetryCounts[comboId] = nextRetry
     setLoadState('loading')
     setLoadedModelUrl(null)
     setProgress(0)
-    setRetryNonce((n) => n + 1)
+    setRetryCountsByCombo((prev) => ({
+      ...prev,
+      [comboId]: Math.max((prev[comboId] ?? 0) + 1, nextRetry),
+    }))
   }
 
   const handleArLaunch = async (event) => {
@@ -278,7 +292,7 @@ export function PlantViewer({ plant, selectedPlanterId }) {
             <span className="ar-icon" aria-hidden="true">
               AR
             </span>
-            {isModelReady ? 'View on Your Floor' : 'Loading Model…'}
+            {isModelReady ? 'View in AR' : 'Loading Model…'}
           </button>
         </model-viewer>
 

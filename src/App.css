@@ -51,6 +51,138 @@
   text-overflow: ellipsis;
 }
 
+/* Detail page header & back navigation */
+.site-header-detail {
+  padding-bottom: 0.55rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-height: 44px;
+  padding: 0.35rem 0.78rem 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 650;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.back-link:hover {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}
+
+/* Homepage Plant Catalogue */
+.catalog-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  padding-top: 0.15rem;
+}
+
+.catalog-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  max-width: 560px;
+}
+
+.catalog-title {
+  font-size: clamp(1.38rem, 4.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-strong);
+}
+
+.catalog-subtitle {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.catalog-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.catalog-card-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-thumb);
+  overflow: hidden;
+}
+
+.catalog-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.catalog-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.68rem 0.72rem 0.8rem;
+  flex: 1;
+}
+
+.catalog-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.catalog-card-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+.catalog-card-height {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--earth);
+  white-space: nowrap;
+}
+
+.catalog-card-desc {
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
 /* Mobile-first single-column layout: Viewer first, controls below */
 .studio-layout {
   display: flex;
@@ -462,6 +594,8 @@
 }
 
 /* Visible accessible focus rings */
+.back-link:focus-visible,
+.catalog-card:focus-visible,
 .plant-tile:focus-visible,
 .planter-option:focus-visible,
 .stage-reset-btn:focus-visible,
@@ -772,6 +906,28 @@
     padding: 0.9rem 1.35rem 2rem;
   }
 
+  .catalog-main {
+    gap: 1.35rem;
+    padding-top: 0.4rem;
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .catalog-card-body {
+    padding: 0.82rem 0.9rem 0.95rem;
+  }
+
+  .catalog-card-name {
+    font-size: 1rem;
+  }
+
+  .catalog-card-desc {
+    font-size: 0.84rem;
+  }
+
   .ar-launch-btn {
     left: auto;
     right: 1rem;
@@ -781,6 +937,14 @@
 
   .plant-tile {
     flex: 0 0 120px;
+  }
+}
+
+/* Desktop catalogue grid: 4 columns (>= 1080px) */
+@media (min-width: 1080px) {
+  .catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
   }
 }
 
