@@ -1,51 +1,24 @@
-export function PlantCard({ plant, activePlanter, isCustomized, isSelected, onSelect }) {
+export function PlantCard({ plant, isSelected, onSelect }) {
   return (
     <button
       type="button"
-      className={`plant-card${isSelected ? ' is-selected' : ''}`}
+      className={`plant-tile${isSelected ? ' is-selected' : ''}`}
       onClick={() => onSelect(plant)}
       aria-pressed={isSelected}
+      aria-label={`${plant.name}, ${plant.plantHeightM.toFixed(2)} meters tall`}
     >
-      <div className="plant-card-header">
-        <span className="plant-category">{plant.category}</span>
-        {isSelected && <span className="plant-active-badge">Viewing</span>}
+      <div className="plant-tile-media">
+        <img
+          className="plant-tile-thumb"
+          src={plant.thumbnailUrl}
+          alt={plant.name}
+          width="256"
+          height="256"
+          loading="eager"
+          decoding="async"
+        />
       </div>
-
-      <div className="plant-card-top">
-        {plant.thumbnailUrl && (
-          <img
-            className="plant-card-thumb"
-            src={plant.thumbnailUrl}
-            alt={plant.name}
-            loading="lazy"
-          />
-        )}
-        <div className="plant-card-title-group">
-          <h3 className="plant-card-name">{plant.name}</h3>
-          <p className="plant-card-scientific">{plant.scientificName}</p>
-        </div>
-      </div>
-
-      <p className="plant-card-description">{plant.description}</p>
-
-      <div className="plant-card-meta">
-        <span>{plant.light}</span>
-        <span>{plant.placement}</span>
-      </div>
-
-      {activePlanter && (
-        <div className="plant-card-planter">
-          <span className="planter-dot" style={{ backgroundColor: activePlanter.swatch }} aria-hidden="true" />
-          <span>
-            {activePlanter.name}
-            {isCustomized ? ' · Customized' : ' · Default'}
-          </span>
-        </div>
-      )}
-
-      <div className="plant-card-file">
-        <code>{plant.isModular ? `${plant.compatiblePlanterIds.length} compatible planters` : plant.fileName}</code>
-      </div>
+      <span className="plant-tile-name">{plant.name}</span>
     </button>
   )
 }

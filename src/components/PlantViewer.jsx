@@ -1,6 +1,6 @@
 import '@google/model-viewer'
 import { useEffect, useRef, useState } from 'react'
-import { getActivePlantAsset, PLANTERS } from '../data/plants'
+import { getActivePlantAsset } from '../data/plants'
 
 // Production order: WebXR first, Scene Viewer second, Quick Look for iOS.
 // Append ?ar=scene-viewer to the page URL to isolate Scene Viewer on a device.
@@ -41,7 +41,12 @@ function buildSceneViewerIntent(modelUrl, title) {
   )
 }
 
-export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onResetPlanter }) {
+function detectMobileDevice() {
+  if (typeof navigator === 'undefined') return false
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+}
+
+export function PlantViewer({ plant, selectedPlanterId }) {
   const viewerRef = useRef(null)
   const [loadState, setLoadState] = useState('loading')
   const [loadedModelUrl, setLoadedModelUrl] = useState(null)
@@ -49,18 +54,15 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
   const [arAvailable, setArAvailable] = useState(null)
   const [arStatus, setArStatus] = useState('not-presenting')
   const [arLaunchError, setArLaunchError] = useState(null)
-  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false)
+  const [retryNonce, setRetryNonce] = useState(0)
 
   const activeAsset = getActivePlantAsset(plant, selectedPlanterId)
   const resolvedModelUrl = buildAbsoluteModelUrl(activeAsset.modelUrl, activeAsset.assetTag)
   const isModelReady = loadState === 'loaded' && loadedModelUrl === resolvedModelUrl
-  const compatiblePlanters = plant.isModular
-    ? plant.compatiblePlanterIds.map((id) => PLANTERS[id]).filter(Boolean)
-    : []
 
   const arModes = getArModes()
-  const showCustomizer = Boolean(plant.isModular && isCustomizerOpen)
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+  const isMobile = detectMobileDevice()
   const arTitle = activeAsset.planter ? `${plant.name} — ${activeAsset.planter.name}` : plant.name
   const sceneViewerHref =
     isAndroid && isModelReady && typeof window !== 'undefined'
@@ -165,7 +167,7 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
     }
 
     waitForArSelection()
-    fallbackTimer = setTimeout(syncArAvailability, 300)
+    fallbackTimer = setTimeout(syncArAvailability, 350)
 
     return () => {
       cancelled = true
@@ -176,7 +178,7 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
       el.removeEventListener('error', handleError)
       el.removeEventListener('ar-status', handleArStatus)
     }
-  }, [resolvedModelUrl])
+  }, [resolvedModelUrl, retryNonce])
 
   const handleResetView = () => {
     const el = viewerRef.current
@@ -186,6 +188,13 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
     if (typeof el.jumpCameraToGoal === 'function') {
       el.jumpCameraToGoal()
     }
+  }
+
+  const handleRetryModel = () => {
+    setLoadState('loading')
+    setLoadedModelUrl(null)
+    setProgress(0)
+    setRetryNonce((n) => n + 1)
   }
 
   const handleArLaunch = async (event) => {
@@ -205,112 +214,44 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
     setArLaunchError(null)
   }
 
+  // Strictly ONE primary contextual message beneath the viewer
+  let primaryStatus = null
+  if (arLaunchError) {
+    primaryStatus = { tone: 'warning', role: 'alert', text: arLaunchError }
+  } else if (arStatus === 'failed') {
+    primaryStatus = {
+      tone: 'warning',
+      role: 'status',
+      text: 'AR could not start here. Check camera permissions or try Chrome on Android or Safari on iOS.',
+    }
+  } else if (arAvailable === false) {
+    primaryStatus = {
+      tone: 'neutral',
+      role: 'status',
+      text: isMobile
+        ? 'AR isn’t available in this browser. Try Chrome on Android or Safari on iOS — 3D preview is ready above.'
+        : 'Open this page on your phone to place the plant in your room.',
+    }
+  }
+
+  const hasDeterminateProgress = progress > 0 && progress < 100
+  const viewerKey = retryNonce === 0 ? activeAsset.comboId : `${activeAsset.comboId}:${retryNonce}`
+
   return (
-    <section className="viewer-panel" aria-label={`3D and AR viewer for ${arTitle}`}>
-      <div className="viewer-header">
-        <div>
-          <span className="viewer-kicker">{plant.category}</span>
-          <h2 className="viewer-title">{plant.name}</h2>
-          <p className="viewer-subtitle">
-            {plant.scientificName}
-            {activeAsset.planter && (
-              <>
-                {' '}
-                · {activeAsset.planter.name}
-                {activeAsset.totalHeightM ? ` (~${activeAsset.totalHeightM.toFixed(2)} m)` : ''}
-              </>
-            )}{' '}
-            · <code>{activeAsset.fileName}</code>
-          </p>
-        </div>
-
-        <div className="viewer-header-actions">
-          {plant.isModular && (
-            <button
-              type="button"
-              className={`customize-toggle-btn${showCustomizer ? ' is-open' : ''}`}
-              onClick={() => setIsCustomizerOpen((prev) => !prev)}
-              aria-expanded={showCustomizer}
-              aria-controls="viewer-planter-customizer"
-            >
-              {showCustomizer ? 'Hide Planters' : 'Customize Your Plant'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="reset-view-btn"
-            onClick={handleResetView}
-            disabled={!isModelReady}
-          >
-            Reset View
-          </button>
-        </div>
-      </div>
-
-      {showCustomizer && (
-        <div
-          id="viewer-planter-customizer"
-          className="viewer-customizer"
-          role="region"
-          aria-label={`Compatible planters for ${plant.name}`}
+    <section className="studio-viewer" aria-label={`3D and AR viewer for ${arTitle}`}>
+      <div className="studio-stage">
+        <button
+          type="button"
+          className="stage-reset-btn"
+          onClick={handleResetView}
+          disabled={!isModelReady}
+          aria-label="Reset 3D camera view"
         >
-          <div className="viewer-customizer-head">
-            <span className="viewer-customizer-title">
-              Compatible Planters ({compatiblePlanters.length})
-            </span>
-            {!activeAsset.isDefaultPlanter && (
-              <button type="button" className="reset-planter-btn" onClick={onResetPlanter}>
-                Reset to Default
-              </button>
-            )}
-          </div>
+          Reset view
+        </button>
 
-          <div className="viewer-planter-grid">
-            {compatiblePlanters.map((planter) => {
-              const isSelected = planter.id === activeAsset.planter?.id
-              const isDefault = planter.id === plant.defaultPlanterId
-              const combo = plant.combos?.[planter.id]
-              return (
-                <button
-                  key={planter.id}
-                  type="button"
-                  className={`viewer-planter-card${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => onSelectPlanter(planter.id)}
-                  aria-pressed={isSelected}
-                >
-                  <img
-                    className="viewer-planter-thumb"
-                    src={planter.previewImg}
-                    alt={planter.name}
-                    loading="lazy"
-                  />
-                  <div className="viewer-planter-meta">
-                    <div className="viewer-planter-name-row">
-                      <span
-                        className="planter-dot"
-                        style={{ backgroundColor: planter.swatch }}
-                        aria-hidden="true"
-                      />
-                      <strong>{planter.name}</strong>
-                    </div>
-                    <span className="viewer-planter-sub">{planter.subtitle}</span>
-                    <div className="viewer-planter-tags">
-                      {isDefault && <span className="planter-tag">Default</span>}
-                      {combo?.sizeMb && <span className="planter-tag">{combo.sizeMb.toFixed(2)} MB</span>}
-                      {isSelected && <span className="planter-tag planter-tag-active">Selected</span>}
-                    </div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="viewer-stage">
         <model-viewer
-          key={activeAsset.comboId}
+          key={viewerKey}
           ref={viewerRef}
           src={resolvedModelUrl}
           alt={`3D model of ${arTitle}`}
@@ -342,79 +283,66 @@ export function PlantViewer({ plant, selectedPlanterId, onSelectPlanter, onReset
         </model-viewer>
 
         {loadState === 'loading' && (
-          <div className="viewer-overlay" role="status" aria-live="polite">
-            <div className="loader-card">
-              <div className="loader-spinner" aria-hidden="true" />
-              <p className="loader-label">
-                Loading {activeAsset.planter ? `${plant.name} (${activeAsset.planter.name})` : '3D plant model'}…
-              </p>
-              <div className="loader-bar-track" aria-hidden="true">
-                <div className="loader-bar-fill" style={{ width: `${Math.max(progress, 8)}%` }} />
+          <div className="viewer-loading-overlay" role="status" aria-live="polite">
+            <div className="viewer-loading-content">
+              {plant.thumbnailUrl && (
+                <img
+                  className="viewer-loading-thumb"
+                  src={plant.thumbnailUrl}
+                  alt=""
+                  width="96"
+                  height="96"
+                  decoding="async"
+                />
+              )}
+              <p className="viewer-loading-label">Loading {plant.name}…</p>
+              <div
+                className={`thin-progress-track${hasDeterminateProgress ? '' : ' is-indeterminate'}`}
+                role="progressbar"
+                aria-label={`Loading ${plant.name}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={hasDeterminateProgress ? progress : undefined}
+              >
+                <div
+                  className="thin-progress-fill"
+                  style={hasDeterminateProgress ? { width: `${progress}%` } : undefined}
+                />
               </div>
-              <span className="loader-percent">{progress}%</span>
             </div>
           </div>
         )}
 
         {loadState === 'error' && (
           <div className="viewer-overlay viewer-overlay-error" role="alert">
-            <div className="loader-card">
-              <p className="loader-label">Unable to load {activeAsset.fileName}</p>
-              <p className="loader-sublabel">
-                Check that the GLB file exists at <code>{activeAsset.modelUrl}</code> and try again.
-              </p>
+            <div className="error-card">
+              <p className="error-title">This model didn’t load.</p>
+              <button type="button" className="retry-btn" onClick={handleRetryModel}>
+                Retry
+              </button>
             </div>
           </div>
         )}
       </div>
 
-      <div className="viewer-footer">
-        <div className="viewer-hints">
-          <span>Drag to rotate</span>
-          <span>Scroll or pinch to zoom</span>
-          <span>Floor AR placement</span>
+      {(primaryStatus || sceneViewerHref) && (
+        <div className="viewer-status-bar">
+          {primaryStatus && (
+            <div
+              className={`ar-notice${primaryStatus.tone === 'warning' ? ' ar-notice-warning' : ''}`}
+              role={primaryStatus.role}
+            >
+              {primaryStatus.text}
+            </div>
+          )}
+
+          {sceneViewerHref && (
+            <a className="ar-direct-link" href={sceneViewerHref}>
+              AR not opening?
+            </a>
+          )}
         </div>
-
-        {sceneViewerHref && (
-          <a className="ar-direct-link" href={sceneViewerHref}>
-            AR not opening? Launch Google Scene Viewer directly ({activeAsset.planter?.name ?? plant.name})
-          </a>
-        )}
-
-        {arLaunchError && (
-          <div className="ar-notice ar-notice-warning" role="alert">
-            {arLaunchError}
-          </div>
-        )}
-
-        {!plant.isModular && (
-          <div className="ar-notice" role="status">
-            This specimen uses its original combined model and does not yet have interchangeable planters.
-          </div>
-        )}
-
-        {arStatus === 'failed' && (
-          <div className="ar-notice ar-notice-warning" role="status">
-            AR session could not start on this device or browser. Verify camera permissions or open this page in Chrome
-            on Android (WebXR / Scene Viewer) or Safari on iOS (Quick Look).
-          </div>
-        )}
-
-        {arStatus !== 'failed' && arAvailable === false && (
-          <div className="ar-notice" role="status">
-            <strong>AR is unavailable on this browser or device.</strong> Interactive 3D rotation and zoom are active
-            above. To place this plant on your floor in AR, open this page on a supported mobile browser (Chrome on
-            Android for WebXR / Scene Viewer, or Safari on iOS for Quick Look).
-          </div>
-        )}
-
-        {arStatus !== 'failed' && arAvailable === true && isModelReady && (
-          <div className="ar-notice ar-notice-ready" role="status">
-            AR is supported on this device. Tap <strong>View on Your Floor</strong> inside the 3D viewer to launch floor
-            placement for <strong>{arTitle}</strong>.
-          </div>
-        )}
-      </div>
+      )}
     </section>
   )
 }

@@ -451,8 +451,8 @@
   ],
   "excludedAssets": [
     {
-      "file": "/models/Untitled.glb",
-      "reason": "Excluded from modular catalogue per Phase 1 decision: open woven wicker vase with cut flowering branches (no soil geometry), 96.09 MB / 1.94M triangles, required KHR_texture_transform. Retained separately as Garden Specimen in the main app."
+      "file": "archive/models/Untitled.glb",
+      "reason": "Excluded from modular catalogue per Phase 1 decision and archived outside public/ in UI Phase 1 (96.09 MB / 1.94M triangles, open woven wicker vase with no soil geometry)."
     }
   ]
 }
