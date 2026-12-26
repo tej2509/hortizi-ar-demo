@@ -11,9 +11,19 @@ export function PlantCard({ plant, activePlanter, isCustomized, isSelected, onSe
         {isSelected && <span className="plant-active-badge">Viewing</span>}
       </div>
 
-      <div className="plant-card-title-group">
-        <h3 className="plant-card-name">{plant.name}</h3>
-        <p className="plant-card-scientific">{plant.scientificName}</p>
+      <div className="plant-card-top">
+        {plant.thumbnailUrl && (
+          <img
+            className="plant-card-thumb"
+            src={plant.thumbnailUrl}
+            alt={plant.name}
+            loading="lazy"
+          />
+        )}
+        <div className="plant-card-title-group">
+          <h3 className="plant-card-name">{plant.name}</h3>
+          <p className="plant-card-scientific">{plant.scientificName}</p>
+        </div>
       </div>
 
       <p className="plant-card-description">{plant.description}</p>

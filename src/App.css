@@ -135,10 +135,27 @@
   color: #ffffff;
 }
 
+.plant-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plant-card-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #e9ecea;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 .plant-card-title-group {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  min-width: 0;
 }
 
 .plant-card-name {
@@ -178,6 +195,8 @@
 }
 
 .viewer-panel {
+  position: sticky;
+  top: 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -419,6 +438,10 @@
 @media (max-width: 900px) {
   .studio-layout {
     grid-template-columns: 1fr;
+  }
+
+  .viewer-panel {
+    position: static;
   }
 
   .plant-grid {

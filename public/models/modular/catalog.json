@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "standard": {
     "format": "glb",
     "glTFVersion": "2.0",
@@ -30,7 +30,7 @@
       "visualStyle": "stylized_pbr",
       "defaultPlanterId": "espresso_square_60",
       "compatibleSizeClasses": ["L", "XL"],
-      "compatiblePlanterIds": ["espresso_square_60", "harlequin_ceramic_40"],
+      "compatiblePlanterIds": ["espresso_square_60", "harlequin_ceramic_40", "terrazzo_egg_45"],
       "dimensionsM": {
         "width": 0.8665,
         "height": 1.6909,
@@ -62,7 +62,7 @@
       "visualStyle": "stylized_pbr",
       "defaultPlanterId": "harlequin_ceramic_40",
       "compatibleSizeClasses": ["L", "XL"],
-      "compatiblePlanterIds": ["harlequin_ceramic_40", "espresso_square_60"],
+      "compatiblePlanterIds": ["harlequin_ceramic_40", "espresso_square_60", "terrazzo_egg_45"],
       "dimensionsM": {
         "width": 0.6754,
         "height": 0.906,
@@ -94,7 +94,7 @@
       "visualStyle": "photoreal_textured",
       "defaultPlanterId": "dark_ribbed_ceramic_21",
       "compatibleSizeClasses": ["S", "M", "L"],
-      "compatiblePlanterIds": ["dark_ribbed_ceramic_21", "harlequin_ceramic_40"],
+      "compatiblePlanterIds": ["dark_ribbed_ceramic_21", "harlequin_ceramic_40", "terrazzo_egg_45", "footed_ceramic_tripod_26"],
       "dimensionsM": {
         "width": 0.8865,
         "height": 1.3511,
@@ -115,6 +115,130 @@
         "images": 2
       },
       "description": "Graceful arching palm fronds separated from the original pot. Buried stem and leaf-sheath bases trimmed to 2.5 cm below soil line; transforms applied."
+    },
+    {
+      "id": "yucca_cane",
+      "name": "Yucca Cane",
+      "scientificName": "Yucca gigantea",
+      "modelUrl": "/models/modular/plants/yucca_cane.glb",
+      "sourceOriginal": "phase3:Plants/221_Yucca.jpg",
+      "environment": "indoor_outdoor",
+      "category": "Indoor / Patio Architectural",
+      "light": "Bright direct or indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": ["L", "XL"],
+      "compatiblePlanterIds": ["terrazzo_egg_45", "harlequin_ceramic_40", "espresso_square_60"],
+      "dimensionsM": {
+        "width": 0.7972,
+        "height": 1.5088,
+        "depth": 0.7398
+      },
+      "rootTuckDepthM": 0.025,
+      "stemClusterRadiusM": 0.0855,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 416916,
+        "sizeMb": 0.398,
+        "renderedTris": 8516,
+        "drawCalls": 4,
+        "materials": 4,
+        "images": 12
+      },
+      "description": "Mature three-cane Yucca with ringed fibrous grey-brown bark and dense radial sword-leaf rosettes. Canes extend 2.5 cm below soil origin."
+    },
+    {
+      "id": "golden_barrel_cactus",
+      "name": "Golden Barrel Cactus",
+      "scientificName": "Echinocactus grusonii",
+      "modelUrl": "/models/modular/plants/golden_barrel_cactus.glb",
+      "sourceOriginal": "phase3:Plants/222_Golden_Barrel_Cactus.jpg",
+      "environment": "indoor_outdoor",
+      "category": "Succulent & Desert",
+      "light": "Full sun / bright light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terracotta_rolled_rim_22",
+      "compatibleSizeClasses": ["S", "M"],
+      "compatiblePlanterIds": ["terracotta_rolled_rim_22", "dark_ribbed_ceramic_21", "footed_ceramic_tripod_26"],
+      "dimensionsM": {
+        "width": 0.2782,
+        "height": 0.2194,
+        "depth": 0.2752
+      },
+      "rootTuckDepthM": 0.016,
+      "stemClusterRadiusM": 0.1146,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 1268728,
+        "sizeMb": 1.21,
+        "renderedTris": 16862,
+        "drawCalls": 4,
+        "materials": 4,
+        "images": 7
+      },
+      "description": "Compact 26-ribbed golden barrel cactus with woolly cream-yellow crown and radial golden-straw spines. Base tucks 1.6 cm below soil surface."
+    },
+    {
+      "id": "lucky_bamboo",
+      "name": "Lucky Bamboo",
+      "scientificName": "Dracaena sanderiana",
+      "modelUrl": "/models/modular/plants/lucky_bamboo.glb",
+      "sourceOriginal": "phase3:Plants/237_Lucky_Bamboo.jpg",
+      "environment": "indoor",
+      "category": "Indoor Tabletop",
+      "light": "Indirect low to bright light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "footed_ceramic_tripod_26",
+      "compatibleSizeClasses": ["S", "M"],
+      "compatiblePlanterIds": ["footed_ceramic_tripod_26", "terracotta_rolled_rim_22", "dark_ribbed_ceramic_21"],
+      "dimensionsM": {
+        "width": 0.2759,
+        "height": 0.5,
+        "depth": 0.2838
+      },
+      "rootTuckDepthM": 0.0238,
+      "stemClusterRadiusM": 0.0313,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 265472,
+        "sizeMb": 0.253,
+        "renderedTris": 7652,
+        "drawCalls": 3,
+        "materials": 3,
+        "images": 9
+      },
+      "description": "Seven bundled lime-green segmented stalks with pale node collars, secondary upper shoots, and wavy lance-shaped leaves. Base tucks 2.4 cm into soil."
+    },
+    {
+      "id": "flowering_begonia",
+      "name": "Flowering Begonia",
+      "scientificName": "Begonia × tuberhybrida",
+      "modelUrl": "/models/modular/plants/flowering_begonia.glb",
+      "sourceOriginal": "phase3:Plants/263_Begonia.jpg",
+      "environment": "indoor_outdoor",
+      "category": "Flowering Accent",
+      "light": "Bright indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terracotta_rolled_rim_22",
+      "compatibleSizeClasses": ["S", "M"],
+      "compatiblePlanterIds": ["terracotta_rolled_rim_22", "footed_ceramic_tripod_26", "dark_ribbed_ceramic_21"],
+      "dimensionsM": {
+        "width": 0.435,
+        "height": 0.382,
+        "depth": 0.3873
+      },
+      "rootTuckDepthM": 0.025,
+      "stemClusterRadiusM": 0.1883,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 727848,
+        "sizeMb": 0.694,
+        "renderedTris": 21889,
+        "drawCalls": 5,
+        "materials": 5,
+        "images": 15
+      },
+      "description": "Compact mounding Begonia with reddish-olive stems, serrated palmate-veined ovate leaves, and double scarlet-coral rose-like blooms. Base tucks 2.5 cm into soil."
     }
   ],
   "planters": [
@@ -142,7 +266,7 @@
       "soilRecessFromRimM": 0.094,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.756, 0.0],
-      "compatiblePlantIds": ["lobby_shrub", "china_doll"],
+      "compatiblePlantIds": ["lobby_shrub", "china_doll", "yucca_cane"],
       "compression": "KHR_draco_mesh_compression",
       "metrics": {
         "sizeBytes": 291040,
@@ -176,7 +300,7 @@
       "soilRecessFromRimM": 0.0315,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.4285, 0.0],
-      "compatiblePlantIds": ["china_doll", "lobby_shrub", "areca_palm"],
+      "compatiblePlantIds": ["china_doll", "lobby_shrub", "areca_palm", "yucca_cane"],
       "compression": "KHR_draco_mesh_compression",
       "metrics": {
         "sizeBytes": 387192,
@@ -210,7 +334,7 @@
       "soilRecessFromRimM": 0.0186,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.2659, 0.0],
-      "compatiblePlantIds": ["areca_palm"],
+      "compatiblePlantIds": ["areca_palm", "golden_barrel_cactus", "lucky_bamboo", "flowering_begonia"],
       "compression": "none",
       "textureResolution": "2000x2000",
       "metrics": {
@@ -221,12 +345,114 @@
         "materials": 2,
         "images": 2
       }
+    },
+    {
+      "id": "terracotta_rolled_rim_22",
+      "name": "Terracotta Rolled Rim Planter (22 cm)",
+      "modelUrl": "/models/modular/planters/terracotta_rolled_rim_22.glb",
+      "sourceOriginal": "phase3:Planters/P12_Terracotta_rolled_rim.jpg",
+      "environment": "indoor_outdoor",
+      "sizeClass": "S",
+      "shape": "round",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.22,
+        "height": 0.2,
+        "depth": 0.22
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.194
+      },
+      "soilHeightM": 0.173,
+      "soilRecessFromRimM": 0.027,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.173, 0.0],
+      "compatiblePlantIds": ["golden_barrel_cactus", "lucky_bamboo", "flowering_begonia"],
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 223344,
+        "sizeMb": 0.213,
+        "renderedTris": 2184,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 6
+      }
+    },
+    {
+      "id": "footed_ceramic_tripod_26",
+      "name": "Footed Ceramic Tripod Planter (26 cm)",
+      "modelUrl": "/models/modular/planters/footed_ceramic_tripod_26.glb",
+      "sourceOriginal": "phase3:Planters/P06_Footed_ceramic_tripod.jpg",
+      "environment": "indoor",
+      "sizeClass": "M",
+      "shape": "round",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.26,
+        "height": 0.28,
+        "depth": 0.26
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.236
+      },
+      "soilHeightM": 0.25,
+      "soilRecessFromRimM": 0.03,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.25, 0.0],
+      "compatiblePlantIds": ["lucky_bamboo", "golden_barrel_cactus", "flowering_begonia", "areca_palm"],
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 242216,
+        "sizeMb": 0.231,
+        "renderedTris": 3480,
+        "drawCalls": 3,
+        "materials": 3,
+        "images": 7
+      }
+    },
+    {
+      "id": "terrazzo_egg_45",
+      "name": "Terrazzo Egg Floor Planter (45 cm)",
+      "modelUrl": "/models/modular/planters/terrazzo_egg_45.glb",
+      "sourceOriginal": "phase3:Planters/P15_Terrazzo_egg.png",
+      "environment": "indoor_outdoor",
+      "sizeClass": "L",
+      "shape": "round",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.45,
+        "height": 0.42,
+        "depth": 0.45
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.4
+      },
+      "soilHeightM": 0.382,
+      "soilRecessFromRimM": 0.038,
+      "attachmentNode": "plant_anchor",
+      "anchorPositionM": [0.0, 0.382, 0.0],
+      "compatiblePlantIds": ["yucca_cane", "lobby_shrub", "china_doll", "areca_palm"],
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 551488,
+        "sizeMb": 0.526,
+        "renderedTris": 3176,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 6
+      }
     }
   ],
   "excludedAssets": [
     {
       "file": "/models/Untitled.glb",
-      "reason": "Excluded per Phase 1 decision: open woven wicker vase with cut flowering branches (no soil geometry), 96.09 MB / 1.94M triangles, required KHR_texture_transform. Original file preserved untouched."
+      "reason": "Excluded from modular catalogue per Phase 1 decision: open woven wicker vase with cut flowering branches (no soil geometry), 96.09 MB / 1.94M triangles, required KHR_texture_transform. Retained separately as Garden Specimen in the main app."
     }
   ]
 }

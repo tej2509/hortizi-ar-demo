@@ -41,6 +41,7 @@ def parse_args():
     max_tex = 1024
     jpeg_quality = 88
     draco = False
+    tangents = False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -59,6 +60,9 @@ def parse_args():
         elif a == "--draco":
             draco = True
             i += 1
+        elif a == "--tangents":
+            tangents = True
+            i += 1
         else:
             i += 1
 
@@ -67,7 +71,7 @@ def parse_args():
             "areca_palm:dark_ribbed_ceramic_21",
             "areca_palm:harlequin_ceramic_40",
         ]
-    return combos, max_tex, jpeg_quality, draco
+    return combos, max_tex, jpeg_quality, draco, tangents
 
 
 def strip_blender_suffix(name):
@@ -197,7 +201,7 @@ def resize_and_reencode_images(max_size):
     return resized
 
 
-def build_combo(plant_entry, planter_entry, max_tex, jpeg_quality, draco=False):
+def build_combo(plant_entry, planter_entry, max_tex, jpeg_quality, draco=False, tangents=False):
     combo_id = f"{plant_entry['id']}__{planter_entry['id']}"
     out_path = os.path.join(COMBOS_DIR, f"{combo_id}.glb")
     print(f"\n=== Building combo: {combo_id} ===")
@@ -265,6 +269,7 @@ def build_combo(plant_entry, planter_entry, max_tex, jpeg_quality, draco=False):
         export_apply=True,
         export_texcoords=True,
         export_normals=True,
+        export_tangents=tangents,
         export_materials='EXPORT',
         export_image_format='JPEG',
         export_jpeg_quality=jpeg_quality,
@@ -274,11 +279,17 @@ def build_combo(plant_entry, planter_entry, max_tex, jpeg_quality, draco=False):
         kwargs["export_draco_mesh_compression_level"] = 6
     bpy.ops.export_scene.gltf(**kwargs)
     size_bytes = os.path.getsize(out_path)
+    plant_meshes = [o for o in plant_objs if o.type == 'MESH']
+    pl_pts = [o.matrix_world @ v.co for o in plant_meshes for v in o.data.vertices]
+    pot_pts = [o.matrix_world @ v.co for o in planter_meshes for v in o.data.vertices]
+    total_h = max(max(p.z for p in pl_pts), max(p.z for p in pot_pts)) - min(p.z for p in pot_pts)
+    clear_bot = min(p.z for p in pl_pts) - min(p.z for p in pot_pts)
+    print(f"  Assembly: total_H={total_h:.3f}m plant_min_z={min(p.z for p in pl_pts):.4f}m clear_bottom={clear_bot:.4f}m tangents={tangents} draco={draco}")
     print(f"  Exported: {out_path} ({size_bytes:,} bytes / {size_bytes/1024/1024:.3f} MB)")
 
 
 def main():
-    combos, max_tex, jpeg_quality, draco = parse_args()
+    combos, max_tex, jpeg_quality, draco, tangents = parse_args()
     with open(CATALOG_PATH, "r", encoding="utf-8") as f:
         catalog = json.load(f)
     plants = {p["id"]: p for p in catalog["plants"]}
@@ -294,7 +305,7 @@ def main():
         planter_entry = planters[planter_id]
         if planter_id not in plant_entry.get("compatiblePlanterIds", []):
             raise ValueError(f"Incompatible combo: {plant_id} is not compatible with {planter_id}")
-        build_combo(plant_entry, planter_entry, max_tex=max_tex, jpeg_quality=jpeg_quality, draco=draco)
+        build_combo(plant_entry, planter_entry, max_tex=max_tex, jpeg_quality=jpeg_quality, draco=draco, tangents=tangents)
 
 
 if __name__ == "__main__":
