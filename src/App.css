@@ -197,10 +197,43 @@
   min-width: 0;
 }
 
+.viewer-planter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 28px;
+  padding: 0 0.15rem;
+  font-size: 0.82rem;
+}
+
+.viewer-planter-label {
+  font-weight: 600;
+  color: var(--earth);
+}
+
+.viewer-planter-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-weight: 650;
+  color: var(--text-strong);
+  text-align: right;
+  min-width: 0;
+}
+
+.viewer-planter-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(23, 36, 28, 0.18);
+}
+
 .studio-stage {
   position: relative;
   width: 100%;
-  height: clamp(360px, 54svh, 520px);
+  height: clamp(290px, 50svh, 460px);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface-stage);
@@ -213,16 +246,17 @@
   top: 0.65rem;
   right: 0.65rem;
   z-index: 3;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.45rem 0.85rem;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.94);
   color: var(--text-strong);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(23, 36, 28, 0.08);
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -234,7 +268,7 @@
 }
 
 .stage-reset-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -249,11 +283,29 @@
   display: none;
 }
 
-.ar-launch-btn {
+.mv-ar-slot-proxy {
   position: absolute;
-  left: 0.8rem;
-  right: 0.8rem;
-  bottom: calc(0.8rem + env(safe-area-inset-bottom, 0px));
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-ar-bar {
+  display: flex;
+  align-items: center;
+  padding-top: 0.15rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ar-launch-btn {
+  width: 100%;
   min-height: 48px;
   display: inline-flex;
   align-items: center;
@@ -269,7 +321,7 @@
   font-weight: 650;
   letter-spacing: -0.005em;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(23, 58, 43, 0.24);
+  box-shadow: 0 6px 16px rgba(23, 58, 43, 0.2);
   transition: background-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
@@ -928,10 +980,12 @@
     font-size: 0.84rem;
   }
 
+  .stage-ar-bar {
+    justify-content: flex-end;
+  }
+
   .ar-launch-btn {
-    left: auto;
-    right: 1rem;
-    bottom: 1rem;
+    width: auto;
     min-width: 210px;
   }
 
@@ -979,7 +1033,7 @@
   }
 
   .studio-stage {
-    height: clamp(500px, calc(100svh - 135px), 740px);
+    height: clamp(460px, calc(100svh - 190px), 700px);
   }
 
   .planter-grid {

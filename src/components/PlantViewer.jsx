@@ -54,6 +54,7 @@ const sessionRetryCounts = {}
 
 export function PlantViewer({ plant, selectedPlanterId }) {
   const viewerRef = useRef(null)
+  const arSlotButtonRef = useRef(null)
   const [loadState, setLoadState] = useState('loading')
   const [loadedModelUrl, setLoadedModelUrl] = useState(null)
   const [progress, setProgress] = useState(0)
@@ -228,6 +229,11 @@ export function PlantViewer({ plant, selectedPlanterId }) {
     setArLaunchError(null)
   }
 
+  const handleVisibleArClick = () => {
+    if (!isModelReady) return
+    arSlotButtonRef.current?.click()
+  }
+
   // Strictly ONE primary contextual message beneath the viewer
   let primaryStatus = null
   if (arLaunchError) {
@@ -248,11 +254,26 @@ export function PlantViewer({ plant, selectedPlanterId }) {
     }
   }
 
+  const showArActionBar = arAvailable === true || (isMobile && arAvailable === null)
   const hasDeterminateProgress = progress > 0 && progress < 100
   const viewerKey = retryNonce === 0 ? activeAsset.comboId : `${activeAsset.comboId}:${retryNonce}`
 
   return (
     <section className="studio-viewer" aria-label={`3D and AR viewer for ${arTitle}`}>
+      {activeAsset.planter && (
+        <div className="viewer-planter-bar" aria-live="polite">
+          <span className="viewer-planter-label">Selected planter</span>
+          <span className="viewer-planter-name">
+            <span
+              className="viewer-planter-dot"
+              style={{ backgroundColor: activeAsset.planter.swatch }}
+              aria-hidden="true"
+            />
+            {activeAsset.planter.name}
+          </span>
+        </div>
+      )}
+
       <div className="studio-stage">
         <button
           type="button"
@@ -260,8 +281,22 @@ export function PlantViewer({ plant, selectedPlanterId }) {
           onClick={handleResetView}
           disabled={!isModelReady}
           aria-label="Reset 3D camera view"
+          title="Reset view"
         >
-          Reset view
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
         </button>
 
         <model-viewer
@@ -283,17 +318,15 @@ export function PlantViewer({ plant, selectedPlanterId }) {
         >
           <div slot="progress-bar" className="mv-slot-hidden" aria-hidden="true" />
           <button
+            ref={arSlotButtonRef}
             slot="ar-button"
-            className="ar-launch-btn"
+            className="mv-ar-slot-proxy"
             type="button"
             disabled={!isModelReady}
+            aria-hidden="true"
+            tabIndex={-1}
             onClick={handleArLaunch}
-          >
-            <span className="ar-icon" aria-hidden="true">
-              AR
-            </span>
-            {isModelReady ? 'View in AR' : 'Loading Model…'}
-          </button>
+          />
         </model-viewer>
 
         {loadState === 'loading' && (
@@ -338,6 +371,22 @@ export function PlantViewer({ plant, selectedPlanterId }) {
           </div>
         )}
       </div>
+
+      {showArActionBar && (
+        <div className="stage-ar-bar">
+          <button
+            type="button"
+            className="ar-launch-btn"
+            disabled={!isModelReady || arAvailable !== true}
+            onClick={handleVisibleArClick}
+          >
+            <span className="ar-icon" aria-hidden="true">
+              AR
+            </span>
+            {isModelReady && arAvailable === true ? 'View in AR' : 'Loading Model…'}
+          </button>
+        </div>
+      )}
 
       {(primaryStatus || sceneViewerHref) && (
         <div className="viewer-status-bar">
