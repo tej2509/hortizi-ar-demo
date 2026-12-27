@@ -239,6 +239,99 @@
         "images": 15
       },
       "description": "Compact mounding Begonia with reddish-olive stems, serrated palmate-veined ovate leaves, and double scarlet-coral rose-like blooms. Base tucks 2.5 cm into soil."
+    },
+    {
+      "id": "monstera_deliciosa",
+      "name": "Monstera Deliciosa",
+      "scientificName": "Monstera deliciosa",
+      "modelUrl": "/models/modular/plants/monstera_deliciosa.glb",
+      "sourceOriginal": "user_upload:plant_monstera.glb",
+      "environment": "indoor",
+      "category": "Indoor Tropical",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": ["L", "XL"],
+      "compatiblePlanterIds": ["terrazzo_egg_45", "harlequin_ceramic_40", "espresso_square_60"],
+      "dimensionsM": {
+        "width": 1.1441,
+        "height": 0.775,
+        "depth": 1.1305
+      },
+      "rootTuckDepthM": 0.0201,
+      "stemClusterRadiusM": 0.0417,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 411112,
+        "sizeMb": 0.392,
+        "renderedTris": 798,
+        "drawCalls": 5,
+        "materials": 5,
+        "images": 3
+      },
+      "description": "Split-leaf Monstera with upright petioles and grounded aerial root. Original soil disc stripped; stems tuck 2.0 cm below soil origin with smooth-shaded petioles."
+    },
+    {
+      "id": "hibiscus",
+      "name": "Hibiscus",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "modelUrl": "/models/modular/plants/hibiscus.glb",
+      "sourceOriginal": "user_upload:plant_hibiscus_(1).glb",
+      "environment": "indoor_outdoor",
+      "category": "Flowering Shrub",
+      "light": "Bright light / sunny patio",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": ["M", "L"],
+      "compatiblePlanterIds": ["terrazzo_egg_45", "harlequin_ceramic_40", "footed_ceramic_tripod_26"],
+      "dimensionsM": {
+        "width": 0.8623,
+        "height": 0.8807,
+        "depth": 0.842
+      },
+      "rootTuckDepthM": 0.02,
+      "stemClusterRadiusM": 0.0634,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 1798576,
+        "sizeMb": 1.715,
+        "renderedTris": 14910,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 5
+      },
+      "description": "Multi-stem flowering Hibiscus with variegated serrated leaves and bright red blooms. Original soil disc stripped; woody base tucks 2.0 cm below soil origin."
+    },
+    {
+      "id": "bougainvillea",
+      "name": "Bougainvillea",
+      "scientificName": "Bougainvillea spectabilis",
+      "modelUrl": "/models/modular/plants/bougainvillea.glb",
+      "sourceOriginal": "user_upload:plant_bougainvillea.glb",
+      "environment": "indoor_outdoor",
+      "category": "Flowering Shrub",
+      "light": "Full sun / bright patio",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "espresso_square_60",
+      "compatibleSizeClasses": ["L", "XL"],
+      "compatiblePlanterIds": ["espresso_square_60", "terrazzo_egg_45", "harlequin_ceramic_40"],
+      "dimensionsM": {
+        "width": 1.1431,
+        "height": 1.1822,
+        "depth": 1.083
+      },
+      "rootTuckDepthM": 0.02,
+      "stemClusterRadiusM": 0.0596,
+      "compression": "none",
+      "metrics": {
+        "sizeBytes": 1667236,
+        "sizeMb": 1.59,
+        "renderedTris": 13310,
+        "drawCalls": 6,
+        "materials": 6,
+        "images": 5
+      },
+      "description": "Upright flowering Bougainvillea with multi-stem woody structure and vibrant magenta bract clusters. Original soil disc stripped; woody base tucks 2.0 cm below soil origin."
     }
   ],
   "planters": [
@@ -266,7 +359,7 @@
       "soilRecessFromRimM": 0.094,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.756, 0.0],
-      "compatiblePlantIds": ["lobby_shrub", "china_doll", "yucca_cane"],
+      "compatiblePlantIds": ["lobby_shrub", "china_doll", "yucca_cane", "monstera_deliciosa", "bougainvillea"],
       "compression": "KHR_draco_mesh_compression",
       "metrics": {
         "sizeBytes": 291040,
@@ -300,7 +393,7 @@
       "soilRecessFromRimM": 0.0315,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.4285, 0.0],
-      "compatiblePlantIds": ["china_doll", "lobby_shrub", "areca_palm", "yucca_cane"],
+      "compatiblePlantIds": ["china_doll", "lobby_shrub", "areca_palm", "yucca_cane", "monstera_deliciosa", "hibiscus", "bougainvillea"],
       "compression": "KHR_draco_mesh_compression",
       "metrics": {
         "sizeBytes": 387192,
@@ -403,7 +496,7 @@
       "soilRecessFromRimM": 0.03,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.25, 0.0],
-      "compatiblePlantIds": ["lucky_bamboo", "golden_barrel_cactus", "flowering_begonia", "areca_palm"],
+      "compatiblePlantIds": ["lucky_bamboo", "golden_barrel_cactus", "flowering_begonia", "areca_palm", "hibiscus"],
       "compression": "none",
       "metrics": {
         "sizeBytes": 242216,
@@ -437,7 +530,7 @@
       "soilRecessFromRimM": 0.038,
       "attachmentNode": "plant_anchor",
       "anchorPositionM": [0.0, 0.382, 0.0],
-      "compatiblePlantIds": ["yucca_cane", "lobby_shrub", "china_doll", "areca_palm"],
+      "compatiblePlantIds": ["yucca_cane", "lobby_shrub", "china_doll", "areca_palm", "monstera_deliciosa", "hibiscus", "bougainvillea"],
       "compression": "none",
       "metrics": {
         "sizeBytes": 551488,
