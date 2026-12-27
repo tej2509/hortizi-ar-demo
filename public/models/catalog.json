@@ -1,0 +1,954 @@
+{
+  "schemaVersion": "2.0.0",
+  "generatedFrom": "AR demo/public/models/modular/catalog.json (v1.1.0) + binary GLB header verification",
+  "researchCompatibilityOverrideSupported": true,
+  "standard": {
+    "format": "glb",
+    "glTFVersion": "2.0",
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "units": "meters",
+    "idConvention": "snake_case",
+    "plantOrigin": "soil_line_stem_centroid",
+    "plantRootTuckRangeM": [
+      -0.03,
+      -0.015
+    ],
+    "planterOrigin": "bottom_center_floor",
+    "attachmentNodeName": "plant_anchor",
+    "dracoDecoderPath": "/draco/gltf/"
+  },
+  "sizeClasses": {
+    "S": {
+      "label": "Small",
+      "innerOpeningRangeM": [
+        0.15,
+        0.22
+      ]
+    },
+    "M": {
+      "label": "Medium",
+      "innerOpeningRangeM": [
+        0.23,
+        0.33
+      ]
+    },
+    "L": {
+      "label": "Large",
+      "innerOpeningRangeM": [
+        0.34,
+        0.44
+      ]
+    },
+    "XL": {
+      "label": "Extra Large",
+      "innerOpeningRangeM": [
+        0.45,
+        0.65
+      ]
+    }
+  },
+  "plants": [
+    {
+      "id": "lobby_shrub",
+      "legacyId": "lobby-shrub",
+      "name": "Lobby Shrub-Tree",
+      "scientificName": "Indoor Ficus / Shrub Specimen",
+      "description": "A tall, full multi-stem shrub-tree that brings vertical greenery to lobbies, lounges, and open corners.",
+      "modelUrl": "/models/plants/lobby_shrub.glb",
+      "thumbnailUrl": "/models/previews/plant_lobby_shrub_thumb.webp",
+      "environment": "indoor",
+      "environmentLabel": "Indoor",
+      "category": "Indoor Architectural",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_pbr",
+      "defaultPlanterId": "espresso_square_60",
+      "compatibleSizeClasses": [
+        "L",
+        "XL"
+      ],
+      "compatiblePlanterIds": [
+        "espresso_square_60",
+        "harlequin_ceramic_40",
+        "terrazzo_egg_45"
+      ],
+      "dimensionsM": {
+        "width": 0.8665,
+        "depth": 0.8956,
+        "aboveSoilHeightM": 1.6909,
+        "totalMeshHeightM": 1.7079,
+        "rootTuckDepthM": 0.017
+      },
+      "stemClusterRadiusM": 0.055,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "KHR_draco_mesh_compression",
+      "requiresDraco": true,
+      "extensionsUsed": [
+        "KHR_draco_mesh_compression"
+      ],
+      "extensionsRequired": [
+        "KHR_draco_mesh_compression"
+      ],
+      "metrics": {
+        "sizeBytes": 875728,
+        "renderedTris": 117460,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0,
+        "textureFormats": {}
+      }
+    },
+    {
+      "id": "china_doll",
+      "legacyId": "china-doll",
+      "name": "China Doll",
+      "scientificName": "Radermachera sinica",
+      "description": "Airy, layered foliage with fine green leaves suited for reception areas, offices, and bright living spaces.",
+      "modelUrl": "/models/plants/china_doll.glb",
+      "thumbnailUrl": "/models/previews/plant_china_doll_thumb.webp",
+      "environment": "indoor",
+      "environmentLabel": "Indoor",
+      "category": "Indoor Shrub-Tree",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_pbr",
+      "defaultPlanterId": "harlequin_ceramic_40",
+      "compatibleSizeClasses": [
+        "L",
+        "XL"
+      ],
+      "compatiblePlanterIds": [
+        "harlequin_ceramic_40",
+        "espresso_square_60",
+        "terrazzo_egg_45"
+      ],
+      "dimensionsM": {
+        "width": 0.6754,
+        "depth": 0.6546,
+        "aboveSoilHeightM": 0.906,
+        "totalMeshHeightM": 0.9309,
+        "rootTuckDepthM": 0.0249
+      },
+      "stemClusterRadiusM": 0.049,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "KHR_draco_mesh_compression",
+      "requiresDraco": true,
+      "extensionsUsed": [
+        "KHR_draco_mesh_compression"
+      ],
+      "extensionsRequired": [
+        "KHR_draco_mesh_compression"
+      ],
+      "metrics": {
+        "sizeBytes": 1952340,
+        "renderedTris": 393134,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0,
+        "textureFormats": {}
+      }
+    },
+    {
+      "id": "areca_palm",
+      "legacyId": "areca-palm",
+      "name": "Areca Palm",
+      "scientificName": "Dypsis lutescens",
+      "description": "Feathery, arching fronds that soften room corners, living areas, and spacious entryways.",
+      "modelUrl": "/models/plants/areca_palm.glb",
+      "thumbnailUrl": "/models/previews/plant_areca_palm_thumb.webp",
+      "environment": "indoor",
+      "environmentLabel": "Indoor",
+      "category": "Indoor Tropical",
+      "light": "Bright indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "dark_ribbed_ceramic_21",
+      "compatibleSizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "compatiblePlanterIds": [
+        "dark_ribbed_ceramic_21",
+        "harlequin_ceramic_40",
+        "terrazzo_egg_45",
+        "footed_ceramic_tripod_26"
+      ],
+      "dimensionsM": {
+        "width": 0.8866,
+        "depth": 1.0004,
+        "aboveSoilHeightM": 1.3511,
+        "totalMeshHeightM": 1.3761,
+        "rootTuckDepthM": 0.025
+      },
+      "stemClusterRadiusM": 0.058,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [
+        "KHR_materials_specular"
+      ],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 2913296,
+        "renderedTris": 13146,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 2,
+        "textureFormats": {
+          "image/jpeg": 2
+        }
+      },
+      "textureResolution": "2000x2000",
+      "sharedAtlasNote": "Shares arch75_024_diffuse and arch75_024_bump JPEG atlas with dark_ribbed_ceramic_21.glb; combined runtime/pre-baked GLBs can deduplicate these two images."
+    },
+    {
+      "id": "yucca_cane",
+      "legacyId": "yucca-cane",
+      "name": "Yucca Cane",
+      "scientificName": "Yucca gigantea",
+      "description": "Three sculptural woody canes crowned with crisp spiky rosettes, ideal for modern interiors and covered patios.",
+      "modelUrl": "/models/plants/yucca_cane.glb",
+      "thumbnailUrl": "/models/previews/plant_yucca_cane_thumb.webp",
+      "environment": "indoor_outdoor",
+      "environmentLabel": "Indoor / Patio",
+      "category": "Indoor / Patio Architectural",
+      "light": "Bright direct or indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": [
+        "L",
+        "XL"
+      ],
+      "compatiblePlanterIds": [
+        "terrazzo_egg_45",
+        "harlequin_ceramic_40",
+        "espresso_square_60"
+      ],
+      "dimensionsM": {
+        "width": 0.7972,
+        "depth": 0.7398,
+        "aboveSoilHeightM": 1.5088,
+        "totalMeshHeightM": 1.5338,
+        "rootTuckDepthM": 0.025
+      },
+      "stemClusterRadiusM": 0.0855,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 416916,
+        "renderedTris": 8516,
+        "drawCalls": 4,
+        "materials": 4,
+        "images": 12,
+        "textureFormats": {
+          "image/jpeg": 12
+        }
+      }
+    },
+    {
+      "id": "golden_barrel_cactus",
+      "legacyId": "golden-barrel-cactus",
+      "name": "Golden Barrel Cactus",
+      "scientificName": "Echinocactus grusonii",
+      "description": "A compact ribbed sphere accented with golden spines that suits sunny shelves, tables, and patio displays.",
+      "modelUrl": "/models/plants/golden_barrel_cactus.glb",
+      "thumbnailUrl": "/models/previews/plant_golden_barrel_cactus_thumb.webp",
+      "environment": "indoor_outdoor",
+      "environmentLabel": "Indoor / Outdoor",
+      "category": "Succulent & Desert",
+      "light": "Full sun / bright light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terracotta_rolled_rim_22",
+      "compatibleSizeClasses": [
+        "S",
+        "M"
+      ],
+      "compatiblePlanterIds": [
+        "terracotta_rolled_rim_22",
+        "dark_ribbed_ceramic_21",
+        "footed_ceramic_tripod_26"
+      ],
+      "dimensionsM": {
+        "width": 0.2782,
+        "depth": 0.2752,
+        "aboveSoilHeightM": 0.2194,
+        "totalMeshHeightM": 0.2354,
+        "rootTuckDepthM": 0.016
+      },
+      "stemClusterRadiusM": 0.1146,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 1268728,
+        "renderedTris": 16862,
+        "drawCalls": 4,
+        "materials": 4,
+        "images": 7,
+        "textureFormats": {
+          "image/jpeg": 7
+        }
+      }
+    },
+    {
+      "id": "lucky_bamboo",
+      "legacyId": "lucky-bamboo",
+      "name": "Lucky Bamboo",
+      "scientificName": "Dracaena sanderiana",
+      "description": "A neat bundle of upright green stalks and slender leaves well suited to desks, counters, and side tables.",
+      "modelUrl": "/models/plants/lucky_bamboo.glb",
+      "thumbnailUrl": "/models/previews/plant_lucky_bamboo_thumb.webp",
+      "environment": "indoor",
+      "environmentLabel": "Indoor",
+      "category": "Indoor Tabletop",
+      "light": "Indirect low to bright light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "footed_ceramic_tripod_26",
+      "compatibleSizeClasses": [
+        "S",
+        "M"
+      ],
+      "compatiblePlanterIds": [
+        "footed_ceramic_tripod_26",
+        "terracotta_rolled_rim_22",
+        "dark_ribbed_ceramic_21"
+      ],
+      "dimensionsM": {
+        "width": 0.2758,
+        "depth": 0.2837,
+        "aboveSoilHeightM": 0.5,
+        "totalMeshHeightM": 0.5238,
+        "rootTuckDepthM": 0.0238
+      },
+      "stemClusterRadiusM": 0.0313,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 265472,
+        "renderedTris": 7652,
+        "drawCalls": 3,
+        "materials": 3,
+        "images": 9,
+        "textureFormats": {
+          "image/jpeg": 9
+        }
+      }
+    },
+    {
+      "id": "flowering_begonia",
+      "legacyId": "flowering-begonia",
+      "name": "Flowering Begonia",
+      "scientificName": "Begonia × tuberhybrida",
+      "description": "A compact flowering accent with rich green leaves and bright red double blooms for tables, entries, and patios.",
+      "modelUrl": "/models/plants/flowering_begonia.glb",
+      "thumbnailUrl": "/models/previews/plant_flowering_begonia_thumb.webp",
+      "environment": "indoor_outdoor",
+      "environmentLabel": "Indoor / Patio",
+      "category": "Flowering Accent",
+      "light": "Bright indirect light",
+      "visualStyle": "photoreal_textured",
+      "defaultPlanterId": "terracotta_rolled_rim_22",
+      "compatibleSizeClasses": [
+        "S",
+        "M"
+      ],
+      "compatiblePlanterIds": [
+        "terracotta_rolled_rim_22",
+        "footed_ceramic_tripod_26",
+        "dark_ribbed_ceramic_21"
+      ],
+      "dimensionsM": {
+        "width": 0.435,
+        "depth": 0.3873,
+        "aboveSoilHeightM": 0.382,
+        "totalMeshHeightM": 0.407,
+        "rootTuckDepthM": 0.025
+      },
+      "stemClusterRadiusM": 0.1883,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 727848,
+        "renderedTris": 21889,
+        "drawCalls": 5,
+        "materials": 5,
+        "images": 15,
+        "textureFormats": {
+          "image/jpeg": 15
+        }
+      }
+    },
+    {
+      "id": "monstera_deliciosa",
+      "legacyId": "monstera-deliciosa",
+      "name": "Monstera Deliciosa",
+      "scientificName": "Monstera deliciosa",
+      "description": "Iconic split green leaves on upright stems that bring a bold tropical accent to living rooms, offices, and corners.",
+      "modelUrl": "/models/plants/monstera_deliciosa.glb",
+      "thumbnailUrl": "/models/previews/plant_monstera_deliciosa_thumb.webp",
+      "environment": "indoor",
+      "environmentLabel": "Indoor",
+      "category": "Indoor Tropical",
+      "light": "Bright indirect light",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": [
+        "L",
+        "XL"
+      ],
+      "compatiblePlanterIds": [
+        "terrazzo_egg_45",
+        "harlequin_ceramic_40",
+        "espresso_square_60"
+      ],
+      "dimensionsM": {
+        "width": 1.1441,
+        "depth": 1.1305,
+        "aboveSoilHeightM": 0.7549,
+        "totalMeshHeightM": 0.775,
+        "rootTuckDepthM": 0.0201
+      },
+      "stemClusterRadiusM": 0.0417,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 410592,
+        "renderedTris": 798,
+        "drawCalls": 5,
+        "materials": 5,
+        "images": 3,
+        "textureFormats": {
+          "image/png": 3
+        }
+      }
+    },
+    {
+      "id": "hibiscus",
+      "legacyId": "hibiscus",
+      "name": "Hibiscus",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "description": "A lush flowering shrub with serrated green foliage and bright red blooms suited for patios, balconies, and sunlit rooms.",
+      "modelUrl": "/models/plants/hibiscus.glb",
+      "thumbnailUrl": "/models/previews/plant_hibiscus_thumb.webp",
+      "environment": "indoor_outdoor",
+      "environmentLabel": "Indoor / Patio",
+      "category": "Flowering Shrub",
+      "light": "Bright light / sunny patio",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "terrazzo_egg_45",
+      "compatibleSizeClasses": [
+        "M",
+        "L"
+      ],
+      "compatiblePlanterIds": [
+        "terrazzo_egg_45",
+        "harlequin_ceramic_40",
+        "footed_ceramic_tripod_26"
+      ],
+      "dimensionsM": {
+        "width": 0.8624,
+        "depth": 0.8419,
+        "aboveSoilHeightM": 0.8607,
+        "totalMeshHeightM": 0.8807,
+        "rootTuckDepthM": 0.02
+      },
+      "stemClusterRadiusM": 0.0634,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 1798436,
+        "renderedTris": 14910,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 5,
+        "textureFormats": {
+          "image/png": 5
+        }
+      }
+    },
+    {
+      "id": "bougainvillea",
+      "legacyId": "bougainvillea",
+      "name": "Bougainvillea",
+      "scientificName": "Bougainvillea spectabilis",
+      "description": "A tall woody flowering shrub topped with bright magenta clusters, ideal for entryways, terraces, and open corners.",
+      "modelUrl": "/models/plants/bougainvillea.glb",
+      "thumbnailUrl": "/models/previews/plant_bougainvillea_thumb.webp",
+      "environment": "indoor_outdoor",
+      "environmentLabel": "Indoor / Patio",
+      "category": "Flowering Shrub",
+      "light": "Full sun / bright patio",
+      "visualStyle": "stylized_textured",
+      "defaultPlanterId": "espresso_square_60",
+      "compatibleSizeClasses": [
+        "L",
+        "XL"
+      ],
+      "compatiblePlanterIds": [
+        "espresso_square_60",
+        "terrazzo_egg_45",
+        "harlequin_ceramic_40"
+      ],
+      "dimensionsM": {
+        "width": 1.1431,
+        "depth": 1.0829,
+        "aboveSoilHeightM": 1.1622,
+        "totalMeshHeightM": 1.1822,
+        "rootTuckDepthM": 0.02
+      },
+      "stemClusterRadiusM": 0.0596,
+      "alignment": {
+        "mode": "soil_line_origin",
+        "offsetM": [
+          0,
+          0,
+          0
+        ],
+        "defaultScale": 1
+      },
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 1667336,
+        "renderedTris": 13310,
+        "drawCalls": 6,
+        "materials": 6,
+        "images": 5,
+        "textureFormats": {
+          "image/png": 5
+        }
+      }
+    }
+  ],
+  "planters": [
+    {
+      "id": "espresso_square_60",
+      "name": "Espresso Wood Square Planter (60 cm)",
+      "shortName": "Espresso Wood Square",
+      "subtitle": "60 × 60 cm · River stone & lava rock",
+      "sizeLabel": "60 × 60 cm",
+      "sizeClass": "XL",
+      "shape": "square",
+      "swatch": "#2c1e16",
+      "modelUrl": "/models/planters/espresso_square_60.glb",
+      "thumbnailUrl": "/models/previews/planter_espresso_square_60.webp",
+      "environment": "indoor",
+      "visualStyle": "stylized_pbr",
+      "surfaceDressing": "Black lava rock center with white/grey river stone border over dark soil",
+      "dimensionsM": {
+        "width": 0.6,
+        "height": 0.85,
+        "depth": 0.6
+      },
+      "innerOpeningM": {
+        "shape": "square",
+        "width": 0.5034,
+        "depth": 0.5034
+      },
+      "soilHeightM": 0.756,
+      "soilRecessFromRimM": 0.094,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.756,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "lobby_shrub",
+        "china_doll",
+        "yucca_cane",
+        "monstera_deliciosa",
+        "bougainvillea"
+      ],
+      "compression": "KHR_draco_mesh_compression",
+      "requiresDraco": true,
+      "extensionsUsed": [
+        "KHR_draco_mesh_compression"
+      ],
+      "extensionsRequired": [
+        "KHR_draco_mesh_compression"
+      ],
+      "metrics": {
+        "sizeBytes": 291040,
+        "renderedTris": 25196,
+        "drawCalls": 7,
+        "materials": 7,
+        "images": 0,
+        "textureFormats": {}
+      }
+    },
+    {
+      "id": "harlequin_ceramic_40",
+      "name": "Harlequin Ceramic Cylinder Planter (40 cm)",
+      "shortName": "Harlequin Ceramic Cylinder",
+      "subtitle": "Ø 40 cm · Bark mulch surface",
+      "sizeLabel": "Ø 40 cm",
+      "sizeClass": "L",
+      "shape": "round",
+      "swatch": "#9f9487",
+      "modelUrl": "/models/planters/harlequin_ceramic_40.glb",
+      "thumbnailUrl": "/models/previews/planter_harlequin_ceramic_40.webp",
+      "environment": "indoor",
+      "visualStyle": "stylized_pbr",
+      "surfaceDressing": "Layered bark mulch chips and nuggets over organic soil",
+      "dimensionsM": {
+        "width": 0.4,
+        "height": 0.46,
+        "depth": 0.4
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.3468
+      },
+      "soilHeightM": 0.4285,
+      "soilRecessFromRimM": 0.0315,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.4285,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "china_doll",
+        "lobby_shrub",
+        "areca_palm",
+        "yucca_cane",
+        "monstera_deliciosa",
+        "hibiscus",
+        "bougainvillea"
+      ],
+      "compression": "KHR_draco_mesh_compression",
+      "requiresDraco": true,
+      "extensionsUsed": [
+        "KHR_draco_mesh_compression"
+      ],
+      "extensionsRequired": [
+        "KHR_draco_mesh_compression"
+      ],
+      "metrics": {
+        "sizeBytes": 387192,
+        "renderedTris": 38616,
+        "drawCalls": 9,
+        "materials": 9,
+        "images": 0,
+        "textureFormats": {}
+      }
+    },
+    {
+      "id": "dark_ribbed_ceramic_21",
+      "name": "Dark Ribbed Ceramic Planter (21 cm)",
+      "shortName": "Dark Ribbed Ceramic",
+      "subtitle": "Ø 21 cm · Textured soil",
+      "sizeLabel": "Ø 21 cm",
+      "sizeClass": "S",
+      "shape": "round",
+      "swatch": "#162024",
+      "modelUrl": "/models/planters/dark_ribbed_ceramic_21.glb",
+      "thumbnailUrl": "/models/previews/planter_dark_ribbed_ceramic_21.webp",
+      "environment": "indoor",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Textured dark soil disc (normals corrected upward +Y, pot bottom cap restored)",
+      "dimensionsM": {
+        "width": 0.211,
+        "height": 0.2845,
+        "depth": 0.211
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.1522
+      },
+      "soilHeightM": 0.2659,
+      "soilRecessFromRimM": 0.0186,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.2659,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "areca_palm",
+        "golden_barrel_cactus",
+        "lucky_bamboo",
+        "flowering_begonia"
+      ],
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [
+        "KHR_materials_specular"
+      ],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 2683324,
+        "renderedTris": 7308,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 2,
+        "textureFormats": {
+          "image/jpeg": 2
+        }
+      },
+      "textureResolution": "2000x2000"
+    },
+    {
+      "id": "terracotta_rolled_rim_22",
+      "name": "Terracotta Rolled Rim Planter (22 cm)",
+      "shortName": "Terracotta Rolled Rim",
+      "subtitle": "Ø 22 cm · Matte clay & soil",
+      "sizeLabel": "Ø 22 cm",
+      "sizeClass": "S",
+      "shape": "round",
+      "swatch": "#b85c32",
+      "modelUrl": "/models/planters/terracotta_rolled_rim_22.glb",
+      "thumbnailUrl": "/models/previews/planter_terracotta_rolled_rim_22.webp",
+      "environment": "indoor_outdoor",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.22,
+        "height": 0.2,
+        "depth": 0.22
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.194
+      },
+      "soilHeightM": 0.173,
+      "soilRecessFromRimM": 0.027,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.173,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "golden_barrel_cactus",
+        "lucky_bamboo",
+        "flowering_begonia"
+      ],
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 223344,
+        "renderedTris": 2184,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 6,
+        "textureFormats": {
+          "image/jpeg": 6
+        }
+      }
+    },
+    {
+      "id": "footed_ceramic_tripod_26",
+      "name": "Footed Ceramic Tripod Planter (26 cm)",
+      "shortName": "Footed Ceramic Tripod",
+      "subtitle": "Ø 26 cm · Sand stoneware & soil",
+      "sizeLabel": "Ø 26 cm",
+      "sizeClass": "M",
+      "shape": "round",
+      "swatch": "#bca68b",
+      "modelUrl": "/models/planters/footed_ceramic_tripod_26.glb",
+      "thumbnailUrl": "/models/previews/planter_footed_ceramic_tripod_26.webp",
+      "environment": "indoor",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.26,
+        "height": 0.28,
+        "depth": 0.26
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.236
+      },
+      "soilHeightM": 0.25,
+      "soilRecessFromRimM": 0.03,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.25,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "lucky_bamboo",
+        "golden_barrel_cactus",
+        "flowering_begonia",
+        "areca_palm",
+        "hibiscus"
+      ],
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 242216,
+        "renderedTris": 3480,
+        "drawCalls": 3,
+        "materials": 3,
+        "images": 7,
+        "textureFormats": {
+          "image/jpeg": 7
+        }
+      }
+    },
+    {
+      "id": "terrazzo_egg_45",
+      "name": "Terrazzo Egg Floor Planter (45 cm)",
+      "shortName": "Terrazzo Egg Floor",
+      "subtitle": "Ø 45 cm · Speckled stone & soil",
+      "sizeLabel": "Ø 45 cm",
+      "sizeClass": "L",
+      "shape": "round",
+      "swatch": "#a9a7a2",
+      "modelUrl": "/models/planters/terrazzo_egg_45.glb",
+      "thumbnailUrl": "/models/previews/planter_terrazzo_egg_45.webp",
+      "environment": "indoor_outdoor",
+      "visualStyle": "photoreal_textured",
+      "surfaceDressing": "Recessed dark granular organic potting soil",
+      "dimensionsM": {
+        "width": 0.45,
+        "height": 0.42,
+        "depth": 0.45
+      },
+      "innerOpeningM": {
+        "shape": "round",
+        "diameter": 0.4
+      },
+      "soilHeightM": 0.382,
+      "soilRecessFromRimM": 0.038,
+      "anchor": {
+        "nodeName": "plant_anchor",
+        "positionM": [
+          0,
+          0.382,
+          0
+        ]
+      },
+      "compatiblePlantIds": [
+        "yucca_cane",
+        "lobby_shrub",
+        "china_doll",
+        "areca_palm",
+        "monstera_deliciosa",
+        "hibiscus",
+        "bougainvillea"
+      ],
+      "compression": "none",
+      "requiresDraco": false,
+      "extensionsUsed": [],
+      "extensionsRequired": [],
+      "metrics": {
+        "sizeBytes": 551488,
+        "renderedTris": 3176,
+        "drawCalls": 2,
+        "materials": 2,
+        "images": 6,
+        "textureFormats": {
+          "image/jpeg": 6
+        }
+      }
+    }
+  ]
+}
