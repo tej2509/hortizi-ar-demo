@@ -1,28 +1,27 @@
-# Performance Report — Baseline Metrics (Phase 1)
+# Performance Report — Phase 2 Rendering Baseline
 
-No runtime FPS or mobile GPU benchmarks have been executed yet (3D rendering starts in Phase 2; physical AR starts in Phase 3). This file records **static asset and build baselines** for future before/after comparisons.
+## Static Asset Baseline (Unchanged)
+- Plants (10 GLBs): 11.73 MB (`china_doll`: 393,134 tris; `lobby_shrub`: 117,460 tris; `areca_palm`: 2,845 KB)
+- Planters (6 GLBs): 4.18 MB (`harlequin_ceramic_40`: 38,616 tris; `espresso_square_60`: 25,196 tris; `dark_ribbed_ceramic_21`: 2,620 KB)
+- WebP Previews (16 files): ~80 KB
+- Self-hosted Draco Decoders: ~0.73 MB
 
-## Static Asset Baseline
-- **Plants (10 GLBs):** 11.73 MB total (`259 KB` to `2,845 KB` per file)
-  - Highest triangle count: `china_doll.glb` (**393,134 tris**) — benchmark asset
-  - Second highest: `lobby_shrub.glb` (**117,460 tris**)
-  - Lowest triangle count: `monstera_deliciosa.glb` (**798 tris**)
-  - Highest file size: `areca_palm.glb` (**2,845 KB**, 2000×2000 JPEGs)
-  - Highest image count: `flowering_begonia.glb` (**15 embedded JPEGs**), `yucca_cane.glb` (**12**)
-- **Planters (6 GLBs):** 4.18 MB total (`218 KB` to `2,620 KB` per file)
-  - Highest triangle count: `harlequin_ceramic_40.glb` (**38,616 tris**), `espresso_square_60.glb` (**25,196 tris**)
-  - Highest file size: `dark_ribbed_ceramic_21.glb` (**2,620 KB**, duplicate 2000×2000 JPEGs)
-- **WebP Previews (16 files):** ~80 KB total
-- **Self-hosted Draco Decoders (`public/draco/gltf/`):** 763,341 bytes (~0.73 MB)
+## Browser Scene Telemetry Baseline (After `onReadyRef` Fix)
+*Note: Headless Chromium uses software WebGL (`FPS 1–2`); FPS numbers are NOT representative of hardware GPUs. Geometry/cache counts are exact.*
 
-## Initial Production Build Baseline (`vite build`)
-- `dist/index.html`: 0.54 kB (gzip 0.34 kB)
-- `dist/assets/index-*.css`: 19.22 kB (gzip 4.51 kB)
-- `dist/assets/index-*.js`: 255.15 kB (gzip 80.01 kB; sourcemap 1,185.13 kB)
-- Note: Vite r188 also emitted Draco decoder assets inside `dist/assets/` in addition to `dist/draco/gltf/` — to inspect and deduplicate in Phase 8.
+| Scene / Preset | Scene Tris | Meshes | Geo/Tex | Cache (Active) | Hits/Load | Flat over 3s (`t1 == t2`) |
+| --- | ---: | ---: | --- | --- | --- | :---: |
+| Areca Palm + Dark Ribbed Ceramic | `20,454` | `4` | `12/12` | `2 (2 act)` | `0/2` | — |
+| Mixed Trio (CD + LS + AP) | `594,860` | `34` | `44/16` | `6 (8 act)` | `4/6` | Yes |
+| 3× China Doll (~1.18M plant tris) | `1,295,250` | `48` | `45/18` | `6 (8 act)` | `10/6` | Yes |
+| 3× Lobby Shrub (~352k plant tris) | `427,968` | `42` | `46/20` | `6 (8 act)` | `16/6` | Yes |
 
-## Provisional Runtime Targets (Unmeasured — To Benchmark in Phases 2–8)
-- AR rendering: ≥30 FPS stable on supported test hardware
-- 3D preview: smooth ~60 FPS where hardware permits
-- Initial multi-object count: ≥3 independent combinations
-- Memory: no progressive leak across repeated add/replace/delete cycles
+## Production Build Baseline (Phase 2)
+- `dist/index.html`: 0.54 kB (gzip 0.33 kB)
+- `dist/assets/index-*.css`: 24.61 kB (gzip 5.23 kB)
+- `dist/assets/index-*.js`: 1,331.86 kB (gzip 370.24 kB; includes Three.js + R3F + Drei — code-split target for Phases 3/8)
+
+## Key Evidence for Phase 8
+- `3× China Doll` hits **1,295,250 scene triangles**, dominating mobile GPU vertex load.
+- `3× Lobby Shrub` hits **427,968 scene triangles**, primarily foliage + espresso planter stones.
+- `AssetManager` geometry/texture sharing prevents memory multiplication when instancing repeated plants/planters (`Cache: 6` entries serve `8` active handles across 3 rigs!).

@@ -6,25 +6,38 @@ interface PlanterCardProps {
   planter: PlanterAsset
   compatibility: CompatibilityResult
   isDefault: boolean
+  isSelected: boolean
+  onSelect: (planterId: string) => void
 }
 
-export function PlanterCard({ planter, compatibility, isDefault }: PlanterCardProps) {
+export function PlanterCard({
+  planter,
+  compatibility,
+  isDefault,
+  isSelected,
+  onSelect,
+}: PlanterCardProps) {
   return (
-    <article
-      className={`flex items-center gap-3 rounded-[var(--radius-md)] border p-3 ${
-        compatibility.overridden
-          ? 'border-[var(--warning-border)] bg-[var(--warning-bg)]/50'
-          : 'border-[var(--border)] bg-[var(--surface)]'
+    <button
+      type="button"
+      onClick={() => onSelect(planter.id)}
+      aria-pressed={isSelected}
+      className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] border p-2.5 text-left transition ${
+        isSelected
+          ? 'border-[var(--border-strong)] bg-white ring-2 ring-[var(--accent)]/15 shadow-[var(--shadow-md)]'
+          : compatibility.overridden
+            ? 'border-[var(--warning-border)] bg-[var(--warning-bg)]/50 hover:border-[var(--border-strong)]'
+            : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
       }`}
     >
       <img
         src={planter.thumbnailUrl}
         alt={planter.shortName}
-        width={64}
-        height={64}
+        width={56}
+        height={56}
         loading="lazy"
         decoding="async"
-        className="h-16 w-16 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-thumb)] object-cover"
+        className="h-14 w-14 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-thumb)] object-cover"
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -40,7 +53,7 @@ export function PlanterCard({ planter, compatibility, isDefault }: PlanterCardPr
         <p className="mt-0.5 text-xs text-[var(--text)]">
           {planter.sizeLabel} · anchor Y = <code>{planter.anchor.positionM[1].toFixed(3)} m</code>
         </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 flex flex-wrap gap-1">
           <StatusBadge>{planter.sizeClass}</StatusBadge>
           <StatusBadge>{formatMegabytes(planter.metrics.sizeBytes)}</StatusBadge>
           {isDefault && <StatusBadge tone="accent">Default</StatusBadge>}
@@ -48,6 +61,6 @@ export function PlanterCard({ planter, compatibility, isDefault }: PlanterCardPr
           {compatibility.overridden && <StatusBadge tone="warning">Override</StatusBadge>}
         </div>
       </div>
-    </article>
+    </button>
   )
 }

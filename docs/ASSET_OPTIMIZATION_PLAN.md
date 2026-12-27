@@ -10,9 +10,9 @@ These are initial research targets, subject to measured hardware profiling in Ph
 - **Planter GLB size:** ~0.2–1 MB
 - **Primary plant textures:** 1K–2K where visually justified
 
-## Initial Priority Candidates (from Phase 1 Measurements)
-1. **`china_doll.glb` (High-complexity benchmark):** 393,134 tris (7.9× above upper plant target), 0 images, Draco required. Evaluate Blender decimation / foliage-card rebaking into 20k–45k tris + normal-baked textures while preserving bipinnate silhouette.
-2. **`lobby_shrub.glb`:** 117,460 tris (2.3× above target), 0 images, Draco required.
+## Initial Priority Candidates (Confirmed by Phase 2 Browser Baseline)
+1. **`china_doll.glb` (High-complexity benchmark):** 393,134 tris (7.9× above upper plant target), 0 images, Draco required. In `3× China Doll` benchmark (`+ Harlequin Ceramic`), scene hits **`1,295,250` triangles**. Evaluate Blender decimation / foliage-card rebaking into 20k–45k tris + normal-baked textures while preserving bipinnate silhouette.
+2. **`lobby_shrub.glb`:** 117,460 tris (2.3× above target), 0 images, Draco required. In `3× Lobby Shrub` benchmark (`+ Espresso Square`), scene hits **`427,968` triangles**.
 3. **`harlequin_ceramic_40.glb` (38,616 tris) & `espresso_square_60.glb` (25,196 tris):** Both well above planter target (1k–10k tris) due to bark mulch / stone surface dressing geometry; candidates for normal-baked soil/mulch discs.
 4. **`areca_palm.glb` (2,845 KB) & `dark_ribbed_ceramic_21.glb` (2,620 KB):** Embed duplicate 2000×2000 JPEG atlases (`arch75_024_diffuse` / `bump`). Candidate for 1024px resize, deduplicated atlas delivery, or KTX2 compression.
 5. **High texture-count plants:** `flowering_begonia.glb` (15 JPEGs), `yucca_cane.glb` (12 JPEGs), `lucky_bamboo.glb` (9 JPEGs) — evaluate texture atlas packing & ORM channel packing to cut draw-state/texture binds.

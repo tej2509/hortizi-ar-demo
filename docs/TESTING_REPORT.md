@@ -1,26 +1,32 @@
-# Testing Report — Phase 1
+# Testing Report — Phase 2
 
-## Automated Validation Results (Executed 2026-12-27)
+## Phase 1 Closure Runs (2026-12-27)
+- `npm run typecheck`: `EXIT 0`
+- `npm run lint`: `EXIT 0` (0 warnings, 0 errors)
+- `npm run test`: `EXIT 0` (2 files, 9/9 passed)
+- `npm run validate:assets`: `EXIT 0` (16/16 GLBs incl. 4 Draco WASM, 6/6 `plant_anchor` OK)
+- `npm run build`: `EXIT 0`
+- 36-URL HTTP probe (`127.0.0.1:4181`): `EXIT 0`, **36/36 HTTP 200** with verified `Content-Type` (`application/json`, `text/javascript`, `application/wasm`, `model/gltf-binary`, `image/webp`) and exact non-empty sizes.
 
-| Check | Command | Exit Code | Result |
-| --- | --- | :---: | --- |
-| TypeScript check | `npm run typecheck` (`tsc --noEmit`) | `0` | Pass — 0 errors |
-| Lint check | `npm run lint` (`oxlint src tests`) | `0` | Pass — 0 warnings, 0 errors (22 files, 116 rules) |
-| Unit tests | `npm run test` (`vitest run`) | `0` | Pass — 2 files, 9/9 tests passed (255 ms) |
-| GLB & Draco asset validation | `npm run validate:assets` | `0` | Pass — 16/16 GLBs parsed via Three.js `GLTFLoader` + self-hosted Draco WASM decoder; 6/6 planters contain `plant_anchor`; 3/3 Draco decoder files verified; 0 errors |
-| Production build | `npm run build` (`vite build`) | `0` | Pass — built in 271 ms (`dist/index.html`, JS, CSS, sourcemaps) |
-| Dev server HTTP probe | `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4179` | `0` | Pass — HTTP 200 on `/`, `/models/catalog.json`, 5 sampled GLBs (incl. all 4 Draco-requiring assets), 2 WebP previews, and all 3 Draco decoder files |
+## Phase 2 Automated Tests (2026-12-27)
+| Command | Exit Code | Result |
+| --- | :---: | --- |
+| `npm run typecheck` | `0` | 0 errors |
+| `npm run lint` | `0` | 0 warnings, 0 errors (31 files, 116 rules) |
+| `npm run test` | `0` | **4 test files, 21/21 tests passed** (331 ms) |
+| `npm run build` | `0` | Built in 540 ms (`index.js` 1,331.86 kB / 370.24 kB gzip) |
 
-## Unit Test Coverage (`tests/unit/`)
-- `catalog.test.ts` (7 tests): Schema v2.0.0 validation, `snake_case` IDs, above-soil vs root-tuck vs total mesh height math, Draco flag accuracy, `plant_anchor` metadata presence, strict vs research-override compatibility, legacy `kebab-case` alias lookup, file existence for all GLBs/WebPs/Draco decoders.
-- `loader.test.ts` (2 tests): Default self-hosted decoder path (`/draco/gltf/`), `createAssetLoaders()` attaches `DRACOLoader` to `GLTFLoader` and disposes cleanly.
+- `tests/unit/assetManager.test.ts` (6 tests): in-flight dedup, cache hits, StrictMode remounts, idempotent release, shared GPU resource ownership protection, LRU idle eviction, failed-load retry recovery, rapid-switch stale-request discard.
+- `tests/unit/composition.test.ts` (6 tests): grounding at `y=0`, root tuck preservation, nested scaled/rotated/translated `plant_anchor`, metadata fallback, independent child replacement preserving parent transform, per-pair offsets, store override fallback.
+- `tests/unit/catalog.test.ts` (7 tests) + `tests/unit/loader.test.ts` (2 tests).
 
-## Issues Caught & Fixed During Phase 1 Testing
-1. Initial `tsc --noEmit` failed on `tests/unit/catalog.test.ts` (missing `node` in `tsconfig.json` `types`). Fixed by adding `"node"` to `types` in `tsconfig.json`.
-2. Vitest logged `THREE.DRACOLoader: setDecoderConfig to has been deprecated and will be removed in r194.` Removed deprecated call from `src/assets/gltfLoader.ts`.
-3. Node validation shim returned a plain object instead of `THREE.BufferGeometry`, failing Draco decompression in `three@0.188.0`. Updated `scripts/validate-assets.mjs` to return `new BufferGeometry()` with `setAttribute` / `setIndex`. All 4 Draco GLBs then passed full WASM decompression.
+## Browser WebGL Verification (2026-12-27)
+- Verified live at `http://127.0.0.1:5173/`: **0 console errors**, **50/50 network requests OK**.
+- Rendered all **10 plants** and all **6 planters**, including all **4 Draco assets** and both `KHR_materials_specular` assets.
+- Verified Research Override toggle (`3` → `6` planters → fallback to default).
+- Caught & fixed `BenchmarkInstances` `onReady` re-acquire loop; re-verified `t1 == t2` flat telemetry across all 3 Benchmark presets.
 
-## Separated / Pending Validation
-- **Visual rendering verification (browser WebGL):** Pending Phase 2 (materials, textures, `KHR_materials_specular`, plant–planter alignment screenshots vs baseline `AR demo`).
-- **WebXR emulation testing:** Pending Phase 3.
-- **Physical Android ARCore testing:** Pending Phase 3+ (not executed in Phase 1).
+## Pending Validation
+- Side-by-side pixel comparison vs `<model-viewer>` baseline `AR demo` (optional manual QA).
+- Physical desktop/mobile GPU FPS benchmarks.
+- WebXR emulation & physical Android ARCore validation (Phase 3+).

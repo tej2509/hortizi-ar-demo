@@ -46,7 +46,14 @@ Copied directly from `node_modules/three/examples/jsm/libs/draco/gltf/`:
 - `draco_decoder.wasm` — 192,420 bytes
 - `draco_wasm_wrapper.js` — 58,456 bytes
 
-## Internal Phase 1 Module APIs
+## Runtime Environment
+- Local development verified on **Node.js `v26.13.0`** and **npm `12.2.2`**.
+- Deployment note: Vite `8.4.6` supports Node `>=20.19.0 || >=22.12.0` LTS in CI/Vercel builds; static `dist/` hosting requires no Node runtime in production.
+
+## Internal Phase 1–2 Module APIs
 - `src/assets/catalog.ts`: `loadCatalog()`, `validateCatalogShape()`, `findPlantById()`, `findPlanterById()`, `checkCompatibility()`, `getPlantersForPlant()`, `formatMegabytes()`
 - `src/assets/gltfLoader.ts`: `createAssetLoaders(decoderPath?)`, `loadGlb()`, `DEFAULT_DRACO_DECODER_PATH`
-- `src/store/useAppStore.ts`: `useAppStore` (`catalog`, `catalogError`, `isLoadingCatalog`, `researchOverrideEnabled`)
+- `src/assets/assetManager.ts`: `AssetManager`, `sharedAssetManager`, `collectGpuResources()`
+- `src/scene/composition/composer.ts`: `createArrangementRig()`, `resolvePlanterAnchor()`, `groundPlanterObject()`, `applyComposition()`, `replacePlanterOnRig()`, `replacePlantOnRig()`, `measureObjectMetrics()`
+- `src/components/viewer/`: `StudioViewer`, `StudioScene`, `useArrangementLoader`, `ViewerErrorBoundary`
+- `src/store/useAppStore.ts`: `useAppStore` (`catalog`, `selectedPlantId`, `selectedPlanterId`, `researchOverrideEnabled`, `viewerMode`)

@@ -3,8 +3,8 @@
 | Phase | Title | Status |
 | --- | --- | --- |
 | 0 | Audit and Technical Planning | Complete (approved) |
-| 1 | Independent Project Initialization | **Complete (awaiting Phase 2 approval)** |
-| 2 | Custom 3D Rendering Foundation (R3F preview, ref-counted cache, `plant_anchor` composition) | Planned |
+| 1 | Independent Project Initialization | Complete (committed locally: `8c17fe1`) |
+| 2 | Custom 3D Rendering Foundation (R3F preview, ref-counted cache, `plant_anchor` composition) | **Complete (awaiting Phase 3 approval)** |
 | 3 | Custom WebXR Proof of Concept (support detection, hit-test reticle, single placement) | Planned |
 | 4 | Multi-Object AR Placement (object registry, ≥3 simultaneous objects, tap/list selection) | Planned |
 | 5 | Dynamic Plant and Planter Replacement (swap child in active AR, preserve parent transform) | Planned |

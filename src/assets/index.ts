@@ -1,4 +1,16 @@
 export {
+  AssetManager,
+  collectGpuResources,
+  sharedAssetManager,
+} from './assetManager'
+export type {
+  AssetHandle,
+  AssetManagerOptions,
+  AssetManagerStats,
+  GpuResourceSet,
+  LoadedAssetRecord,
+} from './assetManager'
+export {
   checkCompatibility,
   clearCatalogCache,
   findPlantById,

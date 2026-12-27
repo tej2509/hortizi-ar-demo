@@ -30,5 +30,5 @@ VITE_ALLOWED_HOSTS=your-tunnel.example.com
 - `src/assets/gltfLoader.ts` — `GLTFLoader` + self-hosted `DRACOLoader` factory.
 - `scripts/validate-assets.mjs` — Headless GLB + Draco WASM + anchor validator.
 
-## Ready for Phase 2
-Phase 1 is complete and verified. Await explicit user approval before starting Phase 2 (R3F 3D studio preview, reference-counted asset cache, `plant_anchor` composition, and visual fidelity verification).
+## Ready for Phase 3
+Phase 1 is committed locally (`8c17fe1`). Phase 2 is complete and verified across automated tests and live browser WebGL (see `docs/reports/PHASE_2_REPORT.md`). Await explicit user approval before starting Phase 3 (Custom WebXR Proof of Concept).
