@@ -38,10 +38,10 @@ export function ArDiagnosticsPanel({
     <aside
       data-ar-ui="true"
       aria-label="AR technical diagnostics"
-      className={`rounded-xl border font-mono text-[10px] leading-snug shadow-lg backdrop-blur-md ${
+      className={`rounded-2xl font-mono text-[10px] leading-snug ${
         compact
-          ? 'max-w-[260px] border-white/25 bg-[#0f1712]/88 p-2.5 text-white'
-          : 'border-[var(--border)] bg-[var(--surface-muted)] p-3 text-[var(--text-strong)]'
+          ? 'liquid-glass-strong max-w-[260px] p-3 text-[#f8f7f3]'
+          : 'border border-[var(--color-border)] bg-[var(--color-bg-subtle)] p-3 text-[var(--color-text)]'
       }`}
     >
       <p className={`mb-1.5 font-sans text-[10px] font-bold uppercase tracking-wider ${compact ? 'text-[#9de0bd]' : 'text-[var(--accent)]'}`}>

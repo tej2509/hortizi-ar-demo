@@ -13,6 +13,7 @@ import {
 } from '../../ar/session'
 import type { PreparedArrangement } from '../../store/usePreparedStore'
 import type { AssetCatalog } from '../../types/catalog'
+import { ArrowLeftIcon, CameraArIcon } from '../ui/Icons'
 import { StatusBadge } from '../ui/StatusBadge'
 import { ArDiagnosticsPanel } from './ArDiagnosticsPanel'
 import { ArSessionScene } from './ArSessionScene'
@@ -58,6 +59,14 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
 
   const dispatchState = useCallback((event: ArSessionEvent, hasPlacedObject: boolean) => {
     setSessionState((prev) => transitionArState(prev, event, { hasPlacedObject }))
+  }, [])
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
   }, [])
 
   // Avoid calling store.destroy() in cleanup so React 19 StrictMode remounts do not break XRStore.
@@ -118,36 +127,38 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
   }, [store, onClose, dispatchState, supported, emulate])
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[var(--bg)]">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[var(--color-bg)]">
       {!isActiveSession && (
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between overflow-y-auto p-5">
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-between overflow-y-auto px-4 py-5 sm:px-6">
           <div>
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-                <span className="text-base font-bold text-[var(--text-strong)]">Hortizi WebXR AR</span>
-                {emulate && <StatusBadge tone="warning">Emulator Mode</StatusBadge>}
+                <span className="font-display text-[22px] font-medium text-[var(--color-text)]">
+                  Hortizi AR
+                </span>
+                {emulate && <StatusBadge tone="warning">Emulator</StatusBadge>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[40px] rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[var(--text-strong)] hover:border-[var(--border-strong)]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-[12.5px] font-semibold text-[var(--color-text)] shadow-[var(--shadow-raised-sm)] hover:border-[var(--color-primary-border)]"
               >
-                Back to AR List
+                <ArrowLeftIcon className="h-3.5 w-3.5" />
+                <span>AR List</span>
               </button>
             </div>
 
-            <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold text-[var(--text-strong)]">
-                  Ready to Place {preparedSnapshot.length} Arrangement
+            <div className="kota-card mt-5 rounded-[var(--radius-lg)] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="font-display text-[26px] leading-tight font-medium text-[var(--color-text)]">
+                  Ready for {preparedSnapshot.length} arrangement
                   {preparedSnapshot.length === 1 ? '' : 's'}
                 </h1>
-                <StatusBadge tone="accent">1:1 Metric Scale</StatusBadge>
+                <StatusBadge tone="accent">1:1 Metric</StatusBadge>
               </div>
-              <p className="mt-1 text-xs text-[var(--text)]">
+              <p className="mt-1.5 text-[13px] text-[var(--color-text-muted)]">
                 {getArStatusLabel(sessionState)} · Placement happens only when you tap{' '}
-                <strong>Place</strong>.
+                <strong className="font-semibold text-[var(--color-text)]">Place</strong>.
               </p>
 
               <ul className="mt-4 space-y-2">
@@ -157,20 +168,20 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
                   return (
                     <li
                       key={prep.id}
-                      className="flex items-center gap-2.5 rounded-xl bg-[var(--surface-muted)] p-2"
+                      className="flex items-center gap-3 rounded-2xl bg-[var(--color-bg-subtle)] p-2.5"
                     >
                       {pMeta && (
                         <img
                           src={pMeta.thumbnailUrl}
                           alt={pMeta.name}
-                          className="h-10 w-10 rounded-lg object-cover"
+                          className="h-11 w-11 rounded-xl bg-[#c9cacb] object-cover"
                         />
                       )}
-                      <div className="min-w-0 text-xs">
-                        <p className="truncate font-bold text-[var(--text-strong)]">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-[16px] font-medium text-[var(--color-text)]">
                           #{idx + 1} {pMeta?.name ?? prep.plantId}
                         </p>
-                        <p className="truncate text-[var(--earth)]">
+                        <p className="truncate text-[12px] text-[var(--color-secondary)]">
                           {plMeta?.shortName ?? prep.planterId}
                         </p>
                       </div>
@@ -179,18 +190,17 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
                 })}
               </ul>
 
-              <ul className="mt-4 space-y-1 text-xs leading-relaxed text-[var(--text)]">
-                <li>1. Tap <strong>Start AR Session</strong> and allow camera access.</li>
-                <li>2. Select a prepared plant in the bottom strip — swiping never places it.</li>
-                <li>3. Scan a well-lit <strong>floor</strong> until the reticle appears, then tap <strong>Place</strong>.</li>
-                <li>4. Tap any placed plant to <strong>Rotate</strong> (−15°/+15°), <strong>Reposition</strong>, or <strong>Remove</strong>.</li>
-              </ul>
+              <ol className="mt-4 space-y-1 text-[12.5px] leading-relaxed text-[var(--color-text-muted)]">
+                <li>1. Tap Start AR Session and allow camera access.</li>
+                <li>2. Scan a well-lit floor until the reticle appears, then tap Place.</li>
+                <li>3. Tap any placed plant to Move, Rotate, Lock, or Remove it.</li>
+              </ol>
 
               <div className="mt-4">
                 <button
                   type="button"
                   onClick={() => setShowLauncherDiag((v) => !v)}
-                  className="text-[11px] font-semibold text-[var(--accent)] underline hover:no-underline"
+                  className="text-[11.5px] font-semibold text-[var(--color-primary)] underline decoration-[var(--color-primary-border)] underline-offset-2 hover:decoration-[var(--color-primary)]"
                 >
                   {showLauncherDiag ? 'Hide technical diagnostics' : 'Show technical diagnostics'}
                 </button>
@@ -208,9 +218,9 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
               {errorDetail && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 text-xs text-[var(--warning-text)]"
+                  className="mt-4 rounded-2xl border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] p-3.5 text-[12.5px] text-[var(--color-warning-text)]"
                 >
-                  <p className="font-bold">{errorDetail.title}</p>
+                  <p className="font-semibold">{errorDetail.title}</p>
                   <p className="mt-1">{errorDetail.message}</p>
                 </div>
               )}
@@ -220,20 +230,23 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
                   type="button"
                   disabled={!canRequestArSession(sessionState) || !isXrReady || preparedSnapshot.length === 0}
                   onClick={() => void handleEnterAr()}
-                  className="min-h-[48px] flex-1 rounded-xl bg-[var(--accent)] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-55"
+                  className="specular-btn inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold text-[#f8f7f3]"
                 >
-                  {!isXrReady
-                    ? 'Preparing WebXR…'
-                    : sessionState === 'requesting'
-                      ? 'Starting AR Session…'
-                      : sessionState === 'error'
-                        ? 'Retry AR Session'
-                        : 'Start AR Session'}
+                  <CameraArIcon className="h-[18px] w-[18px]" />
+                  <span>
+                    {!isXrReady
+                      ? 'Preparing WebXR…'
+                      : sessionState === 'requesting'
+                        ? 'Starting AR…'
+                        : sessionState === 'error'
+                          ? 'Retry AR Session'
+                          : 'Start AR Session'}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[48px] rounded-xl border border-[var(--border)] bg-white px-4 text-sm font-semibold text-[var(--text-strong)] hover:border-[var(--border-strong)]"
+                  className="min-h-[50px] rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-5 text-[13.5px] font-semibold text-[var(--color-text)] hover:border-[var(--color-primary-border)]"
                 >
                   Cancel
                 </button>
@@ -241,9 +254,9 @@ export function ArExperience({ catalog, preparedSnapshot, support, onClose }: Ar
             </div>
           </div>
 
-          <p className="mt-4 text-center text-[11px] text-[var(--earth)]">
-            Uses WebXR Device API directly (no Google Scene Viewer / Model Viewer). Requires Chrome
-            on an ARCore-compatible Android device over HTTPS.
+          <p className="mt-4 text-center text-[11px] text-[var(--color-secondary)]">
+            Uses WebXR Device API directly (no Scene Viewer / Model Viewer). Requires HTTPS on an
+            ARCore-compatible Android Chrome device.
           </p>
         </div>
       )}

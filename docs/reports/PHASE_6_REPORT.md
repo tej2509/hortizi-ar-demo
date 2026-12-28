@@ -1,8 +1,8 @@
-# Phase 6 Report — UI/UX Redesign (Phases 6A–6D Complete)
+# Phase 6 Report — UI/UX Redesign (Phases 6A–6E Complete)
 
 - **Date:** 2026-12-28
-- **Status:** **Phase 6D Implementation & Desktop/Mobile Browser Verification Complete — Awaiting User Approval Before Phase 6E**
-- **Local Checkpoints:** Phase 5 `a6e77ff` → Phase 6B `756cc08` → **Phase 6C `d6e1351`** (`feat: redesign plant details and shared-element navigation`, no remote, no deployment). Phase 6D changes are ready in the working tree awaiting approval.
+- **Status:** **Phase 6E Implementation & Automated/Preview Verification Complete — Awaiting User Approval & Physical Android Validation Before Phase 6F**
+- **Local Checkpoints:** Phase 5 `a6e77ff` → Phase 6B `756cc08` → Phase 6C `d6e1351` → **Phase 6D `48c6b7e`** (`feat: redesign arrangement workspace and persist prepared selections`, no remote, no deployment). Phase 6E changes are ready in the working tree awaiting approval.
 - **Original Reference Project (`D:/Hortizi/AR demo`):** **Verified unchanged** (`HEAD=8a362a49611762181b9774f4cd57c3325c9e8270`, working tree `?? .spannercg/`)
 
 ---
@@ -13,89 +13,113 @@
 | --- | --- | --- |
 | **Phase 6A** | React Bits 15-component source-code & licensing audit | **Completed** ([PHASE_6A_UI_EVALUATION.md](./PHASE_6A_UI_EVALUATION.md)) |
 | **Phase 6B** | Kota Stone tokens, typography, Pill Nav, Catalogue redesign | **Completed & Committed (`756cc08`)** |
-| **Phase 6C** | Plant Details editorial split/sticky layout, View Transitions API, PlanterPicker carousel | **Completed & Committed (`d6e1351`)** |
-| **Phase 6D** | `My Arrangements` workspace, validated `localStorage` persistence, Animated List, Hold Button, Specular CSS `Start AR` | **Completed — Awaiting Approval** |
-| **Phase 6E** | Immersive AR lightweight CSS Liquid Glass redesign, Bubble Menu toolbar, `Lock`/`Unlock` | Pending approval |
-| **Phase 6F** | Full Phase 5 vs 6 performance, bundle, memory & regression sign-off + local commit | Pending approval |
+| **Phase 6C** | Plant Details split/sticky layout, View Transitions API, PlanterPicker carousel | **Completed & Committed (`d6e1351`)** |
+| **Phase 6D** | `My Arrangements` workspace, validated `localStorage` persistence, Animated List, Hold Button, Specular CSS `Start AR` | **Completed & Committed (`48c6b7e`)** |
+| **Phase 6E** | Immersive AR lightweight CSS Liquid Glass redesign, contextual UI states, object locking | **Completed — Awaiting Approval & Physical Android Validation** |
+| **Phase 6F** | Full Phase 5 vs 6 QA, performance benchmarking, final commit | Pending approval |
 
 ---
 
-## 2. Phase 6D Summary & Architectural Decisions
+## 2. Phase 6E Before vs After AR Interface Comparison
 
-Implemented with **zero new npm runtime dependencies**, **zero additional WebGL contexts**, **zero GLB downloads on `/ar-list`**, and **no swipe-to-delete**:
-
-- **Validated Prepared-List Persistence ([src/store/usePreparedStore.ts](../../src/store/usePreparedStore.ts), [src/App.tsx](../../src/App.tsx)):**
-  - Persists *only* the pre-AR prepared arrangement list (`{ id, plantId, planterId }`) under `hortizi.prepared-arrangements.v1` (`PREPARED_SCHEMA_VERSION = 1`). Does **not** implement spatial layout saving or physical restoration (scheduled for Phase 7).
-  - Pure exported validators (`serializePreparedList`, `parseAndValidatePreparedList`): rejects malformed JSON or wrong schema versions safely, drops unknown/missing plant or planter IDs with a dismissible recovery banner, normalizes legacy plant aliases via `findPlantById()`, regenerates unique IDs if duplicates are ever stored, and syncs sequence counter so future IDs never collide.
-  - `clearAll()` intentionally removes the persisted storage key and resets any hydration notice.
-- **Personal Landscaping Workspace ([src/pages/ArrangementBuilderPage.tsx](../../src/pages/ArrangementBuilderPage.tsx)):**
-  - Zero e-commerce/pricing/checkout language.
-  - Calm empty state (`kota-card`, leaf emblem, balanced Newsreader heading `"No arrangements prepared yet"`, `+ Browse Plant Catalogue` CTA) and populated state with summary (`N arrangements prepared · M species · Scale locked at 1:1 metric`).
-  - Clear navigation to `Back to Catalogue`, `+ Add Plant`, `Edit` (opens `/plants/:id?planter=<id>` in 3D viewer), and `Start AR (N)`.
-- **ArrangementCard ([src/components/builder/ArrangementCard.tsx](../../src/components/builder/ArrangementCard.tsx)):**
-  - Lightweight `.webp` plant thumbnail + overlapping circular planter thumbnail (**0 GLB loads**).
-  - Newsreader plant name, italic verified scientific name (honest fallback for `lobby_shrub`), index mark (`01`, `02`), verified dimensions (`plant height` + `~total height` from `plant.dimensionsM.aboveSoilHeightM + planter.soilHeightM`), inline planter `<select>`, `Override` badge if applicable, and explicit visible **`Edit`**, **`Duplicate`**, **`Remove`** buttons.
-  - Finite CSS `AnimatedList`-inspired entrance (`kota-row-enter`) and exit (`kota-row-exit`, `185 ms`, skipped under `prefers-reduced-motion`). No swipe-to-delete.
-- **HoldButton ([src/components/ui/HoldButton.tsx](../../src/components/ui/HoldButton.tsx)):**
-  - Adapted from React Bits `HoldButton` (MIT + Commons Clause License v1.0, `Copyright (c) 2026 David Haz`) using pure CSS `scaleX` progress fill over `650 ms` (zero RAF loop).
-  - Includes an **accessible explicit confirmation alternative**: brief click/tap, keyboard `Enter`/`Space`, programmatic `.click()`, or `prefers-reduced-motion` opens inline **`Confirm clear` / `Cancel`** buttons.
-- **Specular Button CSS `Start AR (N)` ([src/styles/index.css](../../src/styles/index.css)):**
-  - Pure CSS gradient + top rim highlight + hover-only sheen (`::after`) — **zero WebGL2, zero continuous loops, zero click delay** so WebXR transient user activation and prepared-list session snapshotting remain immediate.
-  - Displayed in a raised card on desktop and a sticky bottom bar (`env(safe-area-inset-bottom)`) on mobile; disabled cleanly when the list is empty or AR is unavailable.
-- **QA Bug Caught & Fixed (`PillNavigation` & `CatalogueFilterBar`):**
-  - Replaced `getBoundingClientRect()` thumb calculation with layout-relative `offsetLeft` / `offsetWidth`, disabled transition on initial mount / resize / badge-count updates (animating **only** when the active tab or filter segment actually changes). Eliminated the stray pill bar overhang seen during mobile `Clear All` (`2 → 0`).
+| Aspect | Phase 5 AR Overlay | Phase 6E Liquid Glass AR Overlay |
+| --- | --- | --- |
+| **Top navigation** | Stacked verbose dark status card + `Exit AR` + permanent `Diag` button | Single compact floating pill bar: `Exit` · concise status dot pill · `⋮` overflow menu |
+| **Diagnostics** | Permanent `Diag` button floating on screen | Hidden inside `⋮` overflow menu (preserves `?ar-debug=1` default); `useFrame` sampling runs **only** while open |
+| **Prepared selector** | Always-visible horizontal card strip | Collapsible bottom sheet (collapsed single row by default showing active plant thumbnail, name & remaining count) |
+| **Selected controls** | Permanent rotation slider + `Reposition` + `Remove` stacked together | **Bubble Menu** pill toolbar (`Move`, `Rotate`, `Lock`/`Unlock`, `Remove`, `Deselect`); rotation panel opens **only** when `Rotate` is tapped |
+| **Object locking** | Not implemented | **Store-enforced** `locked` flag blocking move, rotate, reset, remove, and `Clear Unlocked`; stays selectable for `Unlock` |
+| **Exit dialog** | Basic inline alert box | Centered Liquid Glass `alertdialog` clearly separating temporary floor placement from saved prepared list |
+| **AR launcher** | Generic bordered card | Matching Kota Stone Newsreader/Figtree launcher + Specular CSS `Start AR Session` CTA |
+| **Camera viewport** | Cluttered top/bottom controls | Minimal floating pills maximizing unobstructed camera visibility |
 
 ---
 
-## 3. Automated Verification & Bundle Deltas
+## 3. New Modular Components & Architecture
+
+Zero rewrites to XR session management, hit testing, anchors, asset loading, or plant-planter composition. Presentation-only UI state (`sheetExpanded`, `rotationOpen`, `overflowOpen`, `confirmExit`, `showDiag`) is decoupled inside `ArSessionScene.tsx` so opening/closing any panel never remounts `ArPlacedItem`, reloads GLBs, recreates anchors, or restarts WebXR.
+
+| File | Responsibility |
+| --- | --- |
+| [src/components/ar-ui/LiquidGlassSurface.tsx](../../src/components/ar-ui/LiquidGlassSurface.tsx) | Reusable CSS-only Liquid Glass surface (`data-ar-ui="true"` stamped on every surface; `@supports (backdrop-filter)` progressive enhancement with readable translucent fallback) |
+| [src/components/ar-ui/ArFloatingHeader.tsx](../../src/components/ar-ui/ArFloatingHeader.tsx) | Minimal `Exit` · status dot pill · `⋮` overflow menu (`Show/Hide Diagnostics`, `Clear Unlocked`, scale note) |
+| [src/components/ar-ui/ArArrangementSheet.tsx](../../src/components/ar-ui/ArArrangementSheet.tsx) | Collapsible prepared-arrangement bottom sheet (prepared entries only, `Placed` / `Locked` / `Ready` indicators, bounded max-height scroll) |
+| [src/components/ar-ui/ArContextToolbar.tsx](../../src/components/ar-ui/ArContextToolbar.tsx) | Bubble Menu-inspired contextual toolbar (`Move`, `Rotate`, `Lock`/`Unlock`, `Remove`, `Deselect`) — pure CSS, zero GSAP |
+| [src/components/ar-ui/ArRotationPanel.tsx](../../src/components/ar-ui/ArRotationPanel.tsx) | Dedicated Y-axis rotation panel (`−15°`, slider, `+15°`, `Reset`, `Done`) shown **only** when `Rotate` is selected |
+| [src/components/ar-ui/ArExitDialog.tsx](../../src/components/ar-ui/ArExitDialog.tsx) | Accessible `alertdialog` exit confirmation |
+| [src/components/ar-ui/ArUiPreview.dev.tsx](../../src/components/ar-ui/ArUiPreview.dev.tsx) | **Dev-only** (`import.meta.env.DEV`) UI overlay preview harness — verified **100% tree-shaken out of production `dist/`** |
+
+Adapted React Bits attribution (`MIT + Commons Clause License Condition v1.0, Copyright (c) 2026 David Haz`) preserved in source comments and [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).
+
+---
+
+## 4. Object Locking & Gesture Isolation Safeguards
+
+- **Store-level enforcement ([src/store/useArSceneStore.ts](../../src/store/useArSceneStore.ts)):**
+  - `locked: boolean` added to `PlacedArrangement` (default `false`).
+  - `setObjectLocked()` / `toggleObjectLock()` preserve `position`, `yawRad`, `scale: 1`, `anchorStatus`, and `poseVersion`.
+  - When `locked === true`: `startReposition()`, `confirmReposition()`, `rotateObjectByDeg()`, `setObjectRotationDeg()`, `resetObjectRotation()`, and `removeArrangement()` all return `false` without mutating state.
+  - `selectPlaced()` continues to allow selecting locked objects so users can inspect or `Unlock` them.
+  - `clearUnlocked()` deletes only unlocked items while preserving locked items; `clearSession()` on AR exit always cleans up all items, handles, and anchors.
+  - Selection ring inside [ArPlacedItem.tsx](../../src/components/ar-ui/ArPlacedItem.tsx) shifts subtly from green `#3D6B35` to warm Kota stone `#A6967A` when locked (zero extra draw calls).
+- **Phase 5 gesture isolation preserved intact:**
+  - `[data-ar-ui="true"]` on every interactive AR control, menu, sheet, slider, and dialog.
+  - Capture-phase `beforexrselect` calling BOTH `event.preventDefault()` and `event.stopPropagation()`.
+  - Global `session.addEventListener('select')` placement remains permanently removed.
+  - Explicit button-only `authorizeAndPlace()` with `750 ms` stale-pose guard, `350 ms` debounce, and strict `1:1` `preparedId` uniqueness.
+
+---
+
+## 5. Automated Verification & Bundle Deltas
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Exit `0` |
-| `npm run lint` (`oxlint src tests`) | Exit `0` (`0` warnings, `0` errors across 63 files) |
-| `npm run test` (`vitest run`) | Exit `0` (**11 files / 61 tests passed**, incl. 4 new persistence/recovery tests in [preparedStore.test.ts](../../tests/unit/preparedStore.test.ts)) |
+| `npm run lint` (`oxlint src tests`) | Exit `0` (`0` warnings, `0` errors across 70 files) |
+| `npm run test` (`vitest run`) | Exit `0` (**11 files / 62 tests passed**, incl. comprehensive store-level lock tests in [arSceneStore.test.ts](../../tests/unit/arSceneStore.test.ts)) |
 | `npm run validate:assets` | Exit `0` (16/16 GLBs, 3/3 Draco decoders, 6/6 `plant_anchor` nodes) |
-| `npm run build` (`vite build`) | Exit `0` (`3.15 s`) |
+| `npm run build` (`vite build`) | Exit `0` (`3.07 s`) |
+| Production `dist/` dev-preview check | `Select-String "Dev UI Preview"` returned **0 matches** (completely tree-shaken) |
 | New npm runtime dependencies | **`0`** |
 | New WebGL rendering contexts | **`0`** |
 
-### Bundle Size Comparison (Phase 5 → 6B → 6C → 6D)
+### Bundle Size Comparison (Phase 5 → 6D → 6E)
 
-| Asset | Phase 5 (`a6e77ff`) | Phase 6C (`d6e1351`) | Phase 6D (Current) | Δ vs 6C |
+| Asset | Phase 5 (`a6e77ff`) | Phase 6D (`48c6b7e`) | Phase 6E (Current) | Δ vs 6D |
 | --- | ---: | ---: | ---: | ---: |
-| `index-*.js` | 270.96 kB (85.05 gz) | 294.85 kB (90.75 gz) | **307.59 kB (93.36 gz)** | +12.74 kB (+2.61 kB gz) |
-| `index-*.css` | 35.69 kB (6.98 gz) | 54.80 kB (10.47 gz) | **58.14 kB (11.02 gz)** | +3.34 kB (+0.55 kB gz) |
-| `StudioViewer-*.js` | 35.32 kB (10.90 gz) | 35.56 kB (10.89 gz) | 35.56 kB (10.89 gz) | 0 B |
-| `ArExperience-*.js` | 128.92 kB (36.81 gz) | 128.92 kB (36.81 gz) | 128.92 kB (36.81 gz) | 0 B |
-| `composer-*.js` | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 0 B |
+| `index-*.js` | 270.96 kB (85.05 gz) | 307.59 kB (93.36 gz) | **309.63 kB (93.69 gz)** | +2.04 kB (+0.33 kB gz) |
+| `index-*.css` | 35.69 kB (6.98 gz) | 58.14 kB (11.02 gz) | **62.25 kB (11.87 gz)** | +4.11 kB (+0.85 kB gz) |
+| `ArExperience-*.js` *(lazy)* | 128.92 kB (36.81 gz) | 128.92 kB (36.81 gz) | **138.55 kB (39.43 gz)** | +9.63 kB (+2.62 kB gz) |
+| `StudioViewer-*.js` *(lazy)* | 35.32 kB (10.90 gz) | 35.56 kB (10.89 gz) | **35.55 kB (10.88 gz)** | −0.01 kB |
+| `composer-*.js` *(lazy)* | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 0 B |
 
 ---
 
-## 4. Browser Verification & Screenshots
+## 6. Verification Scope (Clearly Separated)
 
-Verified live across desktop (`1280×800`) and mobile (`390×844`):
+### A. Verified via Automated Tests & Headless Desktop/Mobile Browser
+- `My Arrangements` (`?xr-emulate=1`) → Specular CSS `Start AR (2)` → Kota Stone AR Launcher → clean error classification when desktop Chromium reports OpenXR VR support (bypassing `@react-three/xr` `injectEmulator`) → `Cancel` returns with both prepared items preserved (**`0` console errors**, **`0` failed HTTP requests**).
+- Dev-only UI overlay preview (`?ar-ui-preview=1&state=...`, **NOT live WebXR camera**):
+  - **Caught & fixed during visual QA:** removed `opacity: 0` animation delay on `ArContextToolbar` Bubble pills (ensuring all 4 buttons paint cleanly at `t=0` across software/mobile compositors), strengthened `Remove` button contrast, deepened `.liquid-glass` / `.liquid-glass-strong` base opacity for bright environments, and locked `document.body.style.overflow = 'hidden'` while the AR screen is mounted.
+- Verified host-observed screenshots archived:
+  - [phase6e_ar_error_diag_mobile.png](./screenshots/phase6e_ar_error_diag_mobile.png) (`My Arrangements` w/ enabled Specular `Start AR (2)`)
+  - [phase6e_state_scanning.png](./screenshots/phase6e_state_scanning.png) (Dev UI Preview — collapsed scanning state)
+  - [phase6e_state_rotating.png](./screenshots/phase6e_state_rotating.png) (Dev UI Preview — rotation panel settled state)
 
-- **Console errors:** **`0`**
-- **Failed HTTP requests:** **`0`**
-- **`.glb` files requested on `/ar-list` direct load & reloads:** **`0`**
-- **Functional checks passed:**
-  - Empty state (`No arrangements prepared yet`, disabled `Start AR (0)`)
-  - Add `China Doll` + `Areca Palm`, `Duplicate` `Areca Palm` (`3 arrangements prepared · 2 species`), inline planter `<select>` swap (`~1.78 m` total)
-  - `Edit` opens `/plants/china_doll?planter=harlequin_ceramic_40`, returning preserves all entries
-  - **Refresh persistence:** full `page.reload()` on desktop & mobile restored all `3` entries and exact pairings
-  - Individual `Remove` (`3 → 2`), `HoldButton` tap-to-confirm (`Cancel` keeps `2`, `Confirm clear` empties to `0` and persists empty across reload)
-  - **Mobile `390×844` layout:** zero horizontal overflow (`375.2 px <= 390 px`), unobstructed sticky bottom `Start AR` bar, pixel-locked `PillNavigation` thumb (`4.49 px` inside track, `1.85 px` clear of `Catalogue`, unchanged across `2 → 0` badge update)
+### B. Known Liquid Glass & Environment Limitations
+- **`backdrop-filter` cost & support:** Applied sparingly only to small floating pills/sheets (`blur(12–14px)`) with readable opaque-translucent fallback (`@supports`). Physical mid-range Android FPS impact (`< 5%` target vs Phase 5) is **unmeasured** until device validation.
+- **No desktop WebXR camera feed:** Headless Chromium's OpenXR stub skips `@react-three/xr`'s `iwer` emulator (`if (ar || vr) return false`), so full in-session hit-testing, reticle, DOM Overlay interaction, and multi-object visuals require **physical Android Chrome**.
+- **No CPU/RAM hardware claims:** Only bundle size, draw-call count parity (0 new passes), and zero extra WebGL contexts are claimed from desktop checks.
 
-| View | Screenshot |
-| --- | --- |
-| Desktop `1280×800` Empty State | [phase6d_empty_desktop.png](./screenshots/phase6d_empty_desktop.png) |
-| Desktop `1280×800` Populated State | [phase6d_populated_desktop.png](./screenshots/phase6d_populated_desktop.png) |
-| Mobile `390×844` Populated State | [phase6d_populated_mobile.png](./screenshots/phase6d_populated_mobile.png) |
-| Mobile `390×844` Empty State (post-fix verified) | [phase6d_empty_mobile.png](./screenshots/phase6d_empty_mobile.png) |
-
----
-
-## 5. Known Limitations & Pending Work
-
-- **Prepared-list persistence only:** Physical AR placement coordinates, rotations, and spatial anchors remain temporary per session until Phase 7.
-- **Physical Android checks & Phase 6E–6F:** Pending user approval. No Phase 6E work, commit of 6D, push, or Vercel deployment has been performed.
+### C. Pending Physical Android Regression Checklist (NOT Yet Executed)
+- [ ] Launch AR from `My Arrangements` using Specular `Start AR` button
+- [ ] Verify uncluttered floating top bar (`Exit` · status pill · `⋮`) and live camera visibility
+- [ ] Expand, scroll, and select inside `ArArrangementSheet` — **confirm 0 accidental placements**
+- [ ] Place ≥3 prepared arrangements explicitly via `Place` button
+- [ ] Select object → verify Bubble Menu (`Move`, `Rotate`, `Lock`, `Remove`, `Deselect`)
+- [ ] Open `Rotate` panel → test `−15°`, slider, `+15°`, `Reset`, `Done`
+- [ ] Tap `Lock` → confirm `Move`/`Rotate`/`Remove` disable and selection ring turns warm stone; confirm `Clear Unlocked` keeps locked items intact
+- [ ] Tap `Unlock` → verify `Move` (`Confirm Position` + `Cancel`) and `Remove` + intentional re-placement work
+- [ ] Open `⋮` → toggle `Show Diagnostics` / verify `?ar-debug=1` → verify FPS/tris readout
+- [ ] Confirm Exit dialog appears with placed items and prepared list survives exit
+- [ ] Measure perceived FPS and visual readability in bright outdoor / dim indoor lighting

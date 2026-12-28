@@ -14,6 +14,12 @@ const LazyArExperience = lazy(() =>
   import('./components/ar-ui/ArExperience').then((m) => ({ default: m.ArExperience })),
 )
 
+const LazyDevArUiPreview = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/ar-ui/ArUiPreview.dev').then((m) => ({ default: m.ArUiPreview })),
+    )
+  : null
+
 export default function App() {
   const catalog = useAppStore((s) => s.catalog)
   const catalogError = useAppStore((s) => s.catalogError)
@@ -47,6 +53,13 @@ export default function App() {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('xr-emulate') === '1',
     [],
+  )
+
+  const [devPreviewOpen, setDevPreviewOpen] = useState(
+    () =>
+      import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('ar-ui-preview') === '1',
   )
 
   useEffect(() => {
@@ -234,6 +247,16 @@ export default function App() {
             preparedSnapshot={arSnapshot}
             support={arSupport}
             onClose={() => setArOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {LazyDevArUiPreview && devPreviewOpen && (
+        <Suspense fallback={null}>
+          <LazyDevArUiPreview
+            catalog={catalog}
+            support={arSupport}
+            onClose={() => setDevPreviewOpen(false)}
           />
         </Suspense>
       )}

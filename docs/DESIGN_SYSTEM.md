@@ -69,7 +69,10 @@ License verified in [PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION
 | `PlanterPicker.tsx` | React Bits `Carousel` | 6C | Zero-dep CSS scroll-snap carousel on mobile (`< lg`), 2-col grid on desktop (`>= lg`), no autoplay/loop, clamped keyboard nav |
 | `ArrangementCard.tsx` | React Bits `AnimatedList` | 6D | Finite CSS `kota-row-enter`/`kota-row-exit` transitions, explicit `Edit`/`Duplicate`/`Remove`, NO swipe-to-delete |
 | `HoldButton.tsx` | React Bits `HoldButton` | 6D | Pure CSS `scaleX` `650 ms` hold fill + accessible tap/keyboard `Confirm clear`/`Cancel` alternative |
-| `.specular-btn` | React Bits `SpecularButton` | 6D | Visual-only CSS gradient + hover sheen (`Start AR`), zero WebGL2, zero click delay for XR activation |
+| `.specular-btn` | React Bits `SpecularButton` | 6D/6E | Visual-only CSS gradient + hover sheen (`Start AR`, `Start AR Session`), zero WebGL2, zero click delay for XR activation |
+| `LiquidGlassSurface.tsx` | React Bits `FluidGlass` (CSS only) | 6E | Progressive `@supports (backdrop-filter)` translucent forest surface w/ dark readable fallback, `data-ar-ui="true"`, zero WebGL2/shaders |
+| `ArContextToolbar.tsx` | React Bits `BubbleMenu` (CSS only) | 6E | Pure CSS pop-in pill toolbar (`Move`, `Rotate`, `Lock`/`Unlock`, `Remove`, `Deselect`), zero GSAP, `44–54px` touch targets |
+| `ArFloatingHeader.tsx` / `ArArrangementSheet.tsx` / `ArRotationPanel.tsx` / `ArExitDialog.tsx` | Native | 6E | Contextual WebXR DOM Overlay controls prioritizing camera visibility; diagnostics tucked inside `⋮` overflow menu |
 | `viewTransition.ts` | Native View Transitions API | 6C | Morphs `hortizi-plant-hero` plate with `flushSync`, handles `ready`/`updateCallbackDone`/`finished` aborts, CSS fade fallback, respects `prefers-reduced-motion` |
 | `SearchField.tsx` | Native | 6B | Soft-inset search input, `Escape` clear, `aria-live` result count |
 | Inline `Icons.tsx` | Lucide-inspired SVG | 6B–6D | Zero npm icon dependencies |

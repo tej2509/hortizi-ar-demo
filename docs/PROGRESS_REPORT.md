@@ -1,5 +1,16 @@
 # Progress Report
 
+## Phase 6E — Immersive AR Liquid Glass Redesign & Object Locking (2026-12-28)
+- Committed Phase 6D checkpoint locally as **`48c6b7e`** (`feat: redesign arrangement workspace and persist prepared selections`).
+- Implemented **store-enforced object locking** (`locked`, `setObjectLocked`, `toggleObjectLock`, `clearUnlocked`) in `src/store/useArSceneStore.ts` — blocks move, rotate, reset, remove, and bulk-clear at the store layer while keeping locked items selectable for `Unlock`; `clearSession()` always cleans up on exit.
+- Built 6 modular CSS-only Liquid Glass AR components (`LiquidGlassSurface`, `ArFloatingHeader` w/ `⋮` overflow menu moving `Diag`, collapsible `ArArrangementSheet`, `BubbleMenu`-inspired `ArContextToolbar`, dedicated `ArRotationPanel`, `ArExitDialog`) + Kota Stone AR launcher polish (`0` new npm deps, `0` new WebGL contexts, `0` refraction shaders, `0` GSAP).
+- Preserved ALL Phase 5 gesture-isolation safeguards (`[data-ar-ui]`, capture-phase `beforexrselect` `preventDefault()` + `stopPropagation()`, button-only `authorizeAndPlace()`).
+- Added dev-only `?ar-ui-preview=1` harness (`ArUiPreview.dev.tsx`, verified 100% tree-shaken out of prod `dist/`), caught & fixed Bubble pill paint timing, `Remove` contrast, and `.liquid-glass` base opacity.
+- All checks pass: `typecheck` 0, `lint` 0 warnings/errors (70 files), `vitest` **62/62** (11 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `309.63 kB` / `93.69 kB` gzip; lazy `ArExperience-*.js`: `138.55 kB` / `39.43 kB` gzip, `+2.62 kB` gzip vs Phase 6D).
+- **Physical Android ARCore regression testing is PENDING** (not executed; desktop Chromium OpenXR stub skips `@react-three/xr` `iwer` injection).
+- **Stopped after Phase 6E** — awaiting approval before Phase 6F.
+- Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
+
 ## Phase 6D — My Arrangements Workspace & Prepared-List Persistence (2026-12-28)
 - Committed Phase 6C checkpoint locally as **`d6e1351`** (`feat: redesign plant details and shared-element navigation`).
 - Added validated `localStorage` persistence for prepared arrangements only (`hortizi.prepared-arrangements.v1`, schema v1) in `src/store/usePreparedStore.ts` — drops unknown IDs, normalizes aliases, deduplicates duplicate IDs, resets corrupt/outdated payloads safely, and clears storage on `clearAll()`.

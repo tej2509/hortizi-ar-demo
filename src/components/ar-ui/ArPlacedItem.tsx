@@ -196,7 +196,7 @@ export function ArPlacedItem({
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
             <ringGeometry args={[ringInner, ringOuter, 48]} />
             <meshBasicMaterial
-              color={isRepositioning ? '#d98a1c' : '#2f7d57'}
+              color={isRepositioning ? '#d98a1c' : item.locked ? '#a6967a' : '#3d6b35'}
               transparent
               opacity={0.95}
               depthWrite={false}

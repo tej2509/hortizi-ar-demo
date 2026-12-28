@@ -191,4 +191,87 @@ describe('useArSceneStore (revised Phase 5 explicit placement)', () => {
     store.resetObjectRotation(a.id)
     expect(yawRadToDeg(useArSceneStore.getState().items.find((i) => i.id === a.id)!.yawRad)).toBe(0)
   })
+
+  it('enforces lock state in store actions (blocks move, rotate, remove, clearUnlocked; stays selectable)', () => {
+    const store = useArSceneStore.getState()
+    store.setHitAvailability(true)
+    const a = store.authorizeAndPlace({
+      position: [0.3, 0, -1.2],
+      yawRad: 0.4,
+      hitTimestampMs: 1000,
+      nowMs: 1050,
+    })!
+
+    store.selectPrepared('prep_2')
+    store.setHitAvailability(true)
+    const b = store.authorizeAndPlace({
+      position: [1.1, 0, -1.6],
+      yawRad: 0,
+      hitTimestampMs: 2000,
+      nowMs: 2050,
+    })!
+
+    // Lock A — must preserve position, rotation, scale, anchorStatus, poseVersion
+    expect(store.setObjectLocked(a.id, true)).toBe(true)
+    const lockedA = useArSceneStore.getState().items.find((i) => i.id === a.id)!
+    expect(lockedA.locked).toBe(true)
+    expect(lockedA.position).toEqual([0.3, 0, -1.2])
+    expect(lockedA.yawRad).toBeCloseTo(0.4, 5)
+    expect(lockedA.scale).toBe(1)
+    expect(lockedA.poseVersion).toBe(1)
+    expect(lockedA.anchorStatus).toBe('pending')
+
+    // Locked object stays selectable
+    store.selectPlaced(null)
+    store.selectPlaced(a.id)
+    expect(useArSceneStore.getState().selectedId).toBe(a.id)
+    expect(useArSceneStore.getState().interactionMode).toBe('SELECTED')
+
+    // Move, rotate, reset rotation, and remove are ALL blocked at the store layer
+    expect(store.startReposition(a.id)).toBe(false)
+    expect(
+      store.confirmReposition({
+        id: a.id,
+        position: [9, 0, -9],
+        hitTimestampMs: 3000,
+        nowMs: 3050,
+      }),
+    ).toBe(false)
+    expect(store.rotateObjectByDeg(a.id, 45)).toBe(false)
+    expect(store.setObjectRotationDeg(a.id, 90)).toBe(false)
+    expect(store.resetObjectRotation(a.id)).toBe(false)
+    expect(store.removeArrangement(a.id)).toBe(false)
+
+    // Verify transforms remain completely unchanged
+    const stillLockedA = useArSceneStore.getState().items.find((i) => i.id === a.id)!
+    expect(stillLockedA.position).toEqual([0.3, 0, -1.2])
+    expect(stillLockedA.yawRad).toBeCloseTo(0.4, 5)
+    expect(stillLockedA.poseVersion).toBe(1)
+
+    // clearUnlocked removes B only, preserving locked A
+    expect(store.clearUnlocked()).toBe(1)
+    const afterBulk = useArSceneStore.getState().items
+    expect(afterBulk).toHaveLength(1)
+    expect(afterBulk[0].id).toBe(a.id)
+
+    // Unlock A -> manipulation & removal work again cleanly
+    expect(store.toggleObjectLock(a.id)).toBe(true)
+    expect(store.rotateObjectByDeg(a.id, 15)).toBe(true)
+    expect(store.removeArrangement(a.id)).toBe(true)
+    expect(useArSceneStore.getState().items).toHaveLength(0)
+
+    // Session exit always cleans up even locked items
+    store.selectPrepared('prep_3')
+    store.setHitAvailability(true)
+    const c = store.authorizeAndPlace({
+      position: [0, 0, -1],
+      yawRad: 0,
+      hitTimestampMs: 4000,
+      nowMs: 4050,
+    })!
+    store.setObjectLocked(c.id, true)
+    store.clearSession()
+    expect(useArSceneStore.getState().items).toHaveLength(0)
+    expect(b.id).not.toBe(a.id)
+  })
 })

@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useXR, useXRHitTest, XRDomOverlay } from '@react-three/xr'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Euler, Matrix4, Vector3, type Group } from 'three'
 import {
   DEFAULT_STALE_HIT_MS,
@@ -20,8 +20,14 @@ import {
 } from '../../store/useArSceneStore'
 import type { PreparedArrangement } from '../../store/usePreparedStore'
 import type { AssetCatalog } from '../../types/catalog'
+import { ArArrangementSheet } from './ArArrangementSheet'
+import { ArContextToolbar } from './ArContextToolbar'
 import { ArDiagnosticsPanel, type ArRuntimeDiagnostics } from './ArDiagnosticsPanel'
+import { ArExitDialog } from './ArExitDialog'
+import { ArFloatingHeader, type ArHeaderTone } from './ArFloatingHeader'
 import { ArPlacedItem } from './ArPlacedItem'
+import { ArRotationPanel } from './ArRotationPanel'
+import { LiquidGlassSurface } from './LiquidGlassSurface'
 
 interface ArSessionSceneProps {
   catalog: AssetCatalog
@@ -52,6 +58,7 @@ export function ArSessionScene({
   const session = useXR((s) => s.session)
   const visibilityState = useXR((s) => s.visibilityState)
 
+  // Selector-based Zustand subscriptions to prevent unnecessary scene re-renders
   const snapshot = useArSceneStore((s) => s.preparedSnapshot)
   const activePreparedId = useArSceneStore((s) => s.activePreparedId)
   const items = useArSceneStore((s) => s.items)
@@ -69,11 +76,17 @@ export function ArSessionScene({
   const rotateObjectByDeg = useArSceneStore((s) => s.rotateObjectByDeg)
   const setObjectRotationDeg = useArSceneStore((s) => s.setObjectRotationDeg)
   const resetObjectRotation = useArSceneStore((s) => s.resetObjectRotation)
+  const toggleObjectLock = useArSceneStore((s) => s.toggleObjectLock)
   const setAnchorStatus = useArSceneStore((s) => s.setAnchorStatus)
   const removeArrangement = useArSceneStore((s) => s.removeArrangement)
+  const clearUnlocked = useArSceneStore((s) => s.clearUnlocked)
   const clearSession = useArSceneStore((s) => s.clearSession)
 
+  // Presentation-only UI state — cleanly decoupled from 3D items, GLBs, and anchors
   const [showDiag, setShowDiag] = useState(debugEnabled)
+  const [overflowOpen, setOverflowOpen] = useState(false)
+  const [sheetExpanded, setSheetExpanded] = useState(false)
+  const [rotationOpen, setRotationOpen] = useState(false)
   const [confirmExit, setConfirmExit] = useState(false)
   const [hasValidHit, setHasValidHit] = useState(false)
   const [runtimeDiag, setRuntimeDiag] = useState<ArRuntimeDiagnostics | null>(null)
@@ -110,9 +123,8 @@ export function ArSessionScene({
     }
   }, [session, visibilityState, items.length, dispatchState])
 
-  // Suppress WebXR `select` events on ALL DOM overlay controls (capture phase + preventDefault per spec!)
-  // NOTE: Global `session.addEventListener('select', ...)` placement has been intentionally REMOVED.
-  // Placement and repositioning ONLY happen via explicit dedicated confirmation buttons.
+  // Preserve Phase 5 gesture-isolation safeguard on ALL DOM overlay controls (capture phase!)
+  // Global `session.addEventListener('select')` placement remains permanently removed.
   useEffect(() => {
     const root = overlayRootRef.current
     if (!root) return
@@ -207,6 +219,16 @@ export function ArSessionScene({
     [setAnchorStatus],
   )
 
+  const handleSelectPlaced = useCallback(
+    (id: string) => {
+      setRotationOpen(false)
+      setSheetExpanded(false)
+      setOverflowOpen(false)
+      selectPlaced(id)
+    },
+    [selectPlaced],
+  )
+
   // ONLY explicit Place button invokes placement authorization
   const handleExplicitPlace = () => {
     const pos = latestValidPosRef.current
@@ -219,6 +241,8 @@ export function ArSessionScene({
       maxAgeMs: DEFAULT_STALE_HIT_MS,
     })
     if (placed) {
+      setSheetExpanded(false)
+      setRotationOpen(false)
       dispatchState({ type: 'OBJECT_PLACED' }, true)
     }
   }
@@ -238,6 +262,7 @@ export function ArSessionScene({
   }
 
   const handleExitAttempt = () => {
+    setOverflowOpen(false)
     if (items.length > 0 && !confirmExit) {
       setConfirmExit(true)
       return
@@ -245,7 +270,7 @@ export function ArSessionScene({
     onExit()
   }
 
-  // Sample runtime diagnostics at ~2 Hz only when the panel is open
+  // Sample runtime diagnostics at ~2 Hz ONLY while diagnostics panel is visible
   useFrame(() => {
     if (!showDiag) return
     frameCountRef.current += 1
@@ -271,8 +296,9 @@ export function ArSessionScene({
       hitAge === null ? 'none' : hitAge > DEFAULT_STALE_HIT_MS ? 'stale' : 'valid'
 
     const anchoredCount = items.filter((i) => i.anchorStatus === 'anchored').length
-    const domOverlayState = (session as (XRSession & { domOverlayState?: { type?: string } }) | undefined)
-      ?.domOverlayState
+    const domOverlayState = (
+      session as (XRSession & { domOverlayState?: { type?: string } }) | undefined
+    )?.domOverlayState
 
     setRuntimeDiag({
       hitTestEnabled: enabledFeatures ? enabledFeatures.includes('hit-test') : null,
@@ -291,8 +317,14 @@ export function ArSessionScene({
     })
   })
 
-  const placedByPreparedId = new Map(items.map((item) => [item.preparedId, item]))
+  const placedByPreparedId = useMemo(
+    () => new Map(items.map((item) => [item.preparedId, item])),
+    [items],
+  )
+  const lockedCount = useMemo(() => items.filter((i) => i.locked).length, [items])
+  const unlockedCount = items.length - lockedCount
   const remainingCount = Math.max(0, snapshot.length - items.length)
+
   const activePrepared = snapshot.find((p) => p.id === activePreparedId) ?? null
   const activePreparedPlant = activePrepared
     ? catalog.plants.find((p) => p.id === activePrepared.plantId)
@@ -300,6 +332,7 @@ export function ArSessionScene({
   const activePreparedAlreadyPlaced = activePrepared
     ? placedByPreparedId.has(activePrepared.id)
     : false
+
   const selectedItem = items.find((i) => i.id === selectedId) ?? null
   const selectedPlantMeta = selectedItem
     ? catalog.plants.find((p) => p.id === selectedItem.plantId)
@@ -309,24 +342,33 @@ export function ArSessionScene({
     : null
   const selectedDeg = selectedItem ? yawRadToDeg(selectedItem.yawRad) : 0
 
+  const isRotationPanelVisible =
+    interactionMode === 'SELECTED' && selectedItem !== null && !selectedItem.locked && rotationOpen
+
   const canPlaceNow =
     !activePreparedAlreadyPlaced &&
     Boolean(activePrepared) &&
     hasValidHit &&
     (interactionMode === 'SCANNING' || interactionMode === 'PLACE_READY')
 
-  const statusText =
-    interactionMode === 'REPOSITIONING'
-      ? hasValidHit
-        ? 'Aim at new floor spot and tap Confirm Position'
-        : 'Scan a flat floor surface for the new position'
-      : interactionMode === 'SELECTED' && selectedPlantMeta
-        ? `Selected ${selectedItem?.label ?? ''} ${selectedPlantMeta.name} · ${selectedDeg}°`
-        : remainingCount === 0 && snapshot.length > 0
-          ? 'All prepared arrangements placed — tap any plant to adjust'
-          : hasValidHit
-            ? 'Floor ready — tap Place to confirm'
-            : 'Move slowly to scan a flat floor surface'
+  let statusLabel = 'Scanning floor'
+  let headerTone: ArHeaderTone = 'neutral'
+  if (interactionMode === 'REPOSITIONING') {
+    statusLabel = hasValidHit ? 'Position ready' : 'Scan new spot'
+    headerTone = 'reposition'
+  } else if (isRotationPanelVisible && selectedPlantMeta) {
+    statusLabel = `Rotating · ${selectedDeg > 0 ? `+${selectedDeg}` : selectedDeg}°`
+    headerTone = 'active'
+  } else if (interactionMode === 'SELECTED' && selectedItem) {
+    statusLabel = selectedItem.locked ? `${selectedItem.label} Locked` : `${selectedItem.label} Selected`
+    headerTone = selectedItem.locked ? 'locked' : 'active'
+  } else if (remainingCount === 0 && snapshot.length > 0) {
+    statusLabel = 'All placed'
+    headerTone = 'active'
+  } else if (hasValidHit) {
+    statusLabel = 'Ready to place'
+    headerTone = 'ready'
+  }
 
   return (
     <>
@@ -347,252 +389,164 @@ export function ArSessionScene({
             isSelected={item.id === selectedId}
             isRepositioning={item.id === selectedId && interactionMode === 'REPOSITIONING'}
             canSelect={interactionMode !== 'REPOSITIONING'}
-            onSelect={selectPlaced}
+            onSelect={handleSelectPlaced}
             onAnchorStatus={handleAnchorStatus}
             onMetrics={handleMetrics}
           />
         )
       })}
 
-      <XRDomOverlay className="pointer-events-none fixed inset-0 z-50 flex flex-col justify-between p-3.5">
+      <XRDomOverlay className="pointer-events-none fixed inset-0 z-50 flex flex-col justify-between p-3">
         <div ref={overlayRootRef} className="flex h-full flex-col justify-between gap-2">
-          {/* Top Controls */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-2">
-              <div
-                data-ar-ui="true"
-                className="pointer-events-auto max-w-[74vw] rounded-2xl border border-white/25 bg-[#17241c]/84 px-3.5 py-2 text-white shadow-lg backdrop-blur-md"
-              >
-                <p className="text-xs font-bold leading-snug">
-                  {items.length}/{snapshot.length} placed · 1:1 metric scale
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/85">{statusText}</p>
+          {/* Top Floating Glass Toolbar + optional Diagnostics Drawer */}
+          <div className="space-y-2">
+            <ArFloatingHeader
+              statusLabel={statusLabel}
+              placedLabel={`${items.length}/${snapshot.length} placed · 1:1`}
+              tone={headerTone}
+              overflowOpen={overflowOpen}
+              showDiag={showDiag}
+              unlockedCount={unlockedCount}
+              lockedCount={lockedCount}
+              onExit={handleExitAttempt}
+              onToggleOverflow={() => setOverflowOpen((v) => !v)}
+              onToggleDiag={() => setShowDiag((v) => !v)}
+              onClearUnlocked={() => {
+                setRotationOpen(false)
+                clearUnlocked()
+              }}
+              onCloseOverflow={() => setOverflowOpen(false)}
+            />
+
+            {showDiag && (
+              <div className="pointer-events-auto flex justify-end">
+                <ArDiagnosticsPanel
+                  support={support}
+                  sessionState={sessionState}
+                  runtime={runtimeDiag}
+                  sessionError={sessionError}
+                  compact
+                />
               </div>
-
-              {showDiag && (
-                <div className="pointer-events-auto">
-                  <ArDiagnosticsPanel
-                    support={support}
-                    sessionState={sessionState}
-                    runtime={runtimeDiag}
-                    sessionError={sessionError}
-                    compact
-                  />
-                </div>
-              )}
-            </div>
-
-            <div data-ar-ui="true" className="pointer-events-auto flex flex-col items-end gap-1.5">
-              <button
-                type="button"
-                onClick={handleExitAttempt}
-                className="min-h-[44px] rounded-full border border-white/30 bg-[#17241c]/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md active:scale-95"
-              >
-                Exit AR
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowDiag((v) => !v)}
-                className="min-h-[32px] rounded-full border border-white/25 bg-[#17241c]/75 px-3 text-[10px] font-semibold text-white/90 backdrop-blur-md"
-              >
-                {showDiag ? 'Hide Diag' : 'Diag'}
-              </button>
-            </div>
+            )}
           </div>
 
           {/* Temporary arrangement exit confirmation */}
           {confirmExit && (
-            <div
-              data-ar-ui="true"
-              role="alertdialog"
-              aria-label="Confirm exiting AR session"
-              className="pointer-events-auto mx-auto w-full max-w-sm rounded-2xl border border-amber-300/60 bg-[#17241c]/95 p-4 text-white shadow-2xl backdrop-blur-md"
-            >
-              <p className="text-xs font-bold">Exit AR session?</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-white/80">
-                Your current floor placement is temporary and will clear when you exit. Your
-                prepared arrangement list stays saved so you can restart anytime.
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmExit(false)}
-                  className="min-h-[40px] flex-1 rounded-xl border border-white/25 bg-white/10 text-xs font-semibold text-white"
-                >
-                  Keep Viewing
-                </button>
-                <button
-                  type="button"
-                  onClick={onExit}
-                  className="min-h-[40px] flex-1 rounded-xl bg-[#9c3232] text-xs font-bold text-white"
-                >
-                  Exit AR
-                </button>
-              </div>
-            </div>
+            <ArExitDialog
+              placedCount={items.length}
+              onKeepViewing={() => setConfirmExit(false)}
+              onConfirmExit={onExit}
+            />
           )}
 
-          {/* Bottom Controls — strictly separated by interaction mode */}
+          {/* Contextual Bottom UI — ONLY active mode controls rendered */}
           <div className="mx-auto flex w-full max-w-md flex-col gap-2 pb-[env(safe-area-inset-bottom,0px)]">
-            {/* Compact Prepared-Arrangement Selector (NO full catalogue in AR!) */}
-            {interactionMode !== 'REPOSITIONING' && (
-              <div
-                data-ar-ui="true"
-                className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5"
-                aria-label="Prepared arrangements"
-              >
-                {snapshot.map((prep, idx) => {
-                  const pMeta = catalog.plants.find((p) => p.id === prep.plantId)
-                  const plMeta = catalog.planters.find((pl) => pl.id === prep.planterId)
-                  const isPlaced = placedByPreparedId.has(prep.id)
-                  const isActive = prep.id === activePreparedId
-                  return (
-                    <button
-                      key={prep.id}
-                      type="button"
-                      onClick={() => selectPrepared(prep.id)}
-                      className={`flex shrink-0 items-center gap-2 rounded-2xl border px-2.5 py-1.5 text-left shadow backdrop-blur-md transition ${
-                        isActive
-                          ? 'border-[#9de0bd] bg-[#1f4b38]/95 text-white'
-                          : isPlaced
-                            ? 'border-white/30 bg-[#17241c]/82 text-white/90'
-                            : 'border-white/20 bg-[#17241c]/75 text-white/80'
-                      }`}
-                    >
-                      {pMeta && (
-                        <img
-                          src={pMeta.thumbnailUrl}
-                          alt=""
-                          className="h-8 w-8 rounded-lg object-cover"
-                        />
-                      )}
-                      <div className="leading-tight">
-                        <p className="text-[11px] font-bold whitespace-nowrap">
-                          #{idx + 1} {pMeta?.name.split(' ')[0] ?? prep.plantId}
-                        </p>
-                        <p className="text-[9px] text-white/75 whitespace-nowrap">
-                          {isPlaced ? 'Placed ✓' : (plMeta?.shortName.split(' ')[0] ?? 'Ready')}
-                        </p>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* Mode-specific explicit action panel */}
             {interactionMode === 'REPOSITIONING' && selectedItem ? (
-              <div
-                data-ar-ui="true"
-                className="pointer-events-auto flex items-center gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={cancelReposition}
-                  className="min-h-[48px] rounded-full border border-white/30 bg-[#17241c]/88 px-5 text-xs font-bold text-white shadow-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!hasValidHit}
-                  onClick={handleConfirmReposition}
-                  className="min-h-[48px] flex-1 rounded-full bg-[#d98a1c] px-5 text-sm font-bold text-white shadow-lg transition disabled:bg-[#17241c]/55 disabled:text-white/60"
-                >
-                  {hasValidHit ? 'Confirm Position' : 'Scan floor…'}
-                </button>
+              <div className="space-y-2">
+                <div className="flex justify-center">
+                  <LiquidGlassSurface className="ar-sheet-enter rounded-full px-3.5 py-1.5 text-[11.5px] font-medium text-white/90">
+                    {hasValidHit
+                      ? `Tap Confirm Position to move ${selectedPlantMeta?.name ?? 'object'}`
+                      : 'Aim slowly at a clear floor surface'}
+                  </LiquidGlassSurface>
+                </div>
+
+                <div data-ar-ui="true" className="pointer-events-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={cancelReposition}
+                    className="liquid-glass min-h-[48px] rounded-full px-5 text-[13px] font-semibold active:scale-95"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasValidHit}
+                    onClick={handleConfirmReposition}
+                    className="liquid-pill-cta liquid-pill-amber min-h-[48px] flex-1 rounded-full px-5 text-[13.5px] font-semibold disabled:opacity-60"
+                  >
+                    {hasValidHit ? 'Confirm Position' : 'Scan floor…'}
+                  </button>
+                </div>
               </div>
+            ) : isRotationPanelVisible && selectedItem ? (
+              <ArRotationPanel
+                plantName={selectedPlantMeta?.name ?? 'arrangement'}
+                angleDeg={selectedDeg}
+                onStep={(delta) => rotateObjectByDeg(selectedItem.id, delta)}
+                onChange={(deg) => setObjectRotationDeg(selectedItem.id, deg)}
+                onReset={() => resetObjectRotation(selectedItem.id)}
+                onDone={() => setRotationOpen(false)}
+              />
             ) : interactionMode === 'SELECTED' && selectedItem ? (
-              <div
-                data-ar-ui="true"
-                className="pointer-events-auto rounded-2xl border border-white/25 bg-[#17241c]/90 p-3 text-white shadow-xl backdrop-blur-md"
-              >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold">
-                      {selectedItem.label} {selectedPlantMeta?.name}
-                    </p>
-                    <p className="truncate text-[10px] text-white/75">
-                      {selectedPlanterMeta?.shortName} · Rotation {selectedDeg}°
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectPlaced(null)}
-                    className="rounded-full border border-white/25 px-2.5 py-1 text-[10px] font-semibold text-white/90"
-                  >
-                    Deselect
-                  </button>
-                </div>
-
-                {/* Explicit Y-axis rotation controls */}
-                <div className="mb-2.5 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => rotateObjectByDeg(selectedItem.id, -15)}
-                    className="min-h-[38px] rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold"
-                  >
-                    −15°
-                  </button>
-                  <input
-                    type="range"
-                    min={-180}
-                    max={180}
-                    step={5}
-                    value={selectedDeg}
-                    aria-label="Rotate arrangement around vertical axis"
-                    onChange={(e) => setObjectRotationDeg(selectedItem.id, Number(e.target.value))}
-                    className="h-2 flex-1 accent-[#5bc493]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => rotateObjectByDeg(selectedItem.id, 15)}
-                    className="min-h-[38px] rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold"
-                  >
-                    +15°
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => resetObjectRotation(selectedItem.id)}
-                    className="min-h-[38px] rounded-xl border border-white/20 bg-white/5 px-2.5 text-[10px] font-semibold text-white/85"
-                  >
-                    0°
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startReposition(selectedItem.id)}
-                    className="min-h-[42px] flex-1 rounded-xl bg-[#1f4b38] text-xs font-bold text-white"
-                  >
-                    Reposition
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeArrangement(selectedItem.id)}
-                    className="min-h-[42px] rounded-xl border border-white/25 bg-[#7a2323]/90 px-4 text-xs font-bold text-white"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
+              <ArContextToolbar
+                item={selectedItem}
+                plantName={selectedPlantMeta?.name ?? selectedItem.plantId}
+                planterName={selectedPlanterMeta?.shortName ?? selectedItem.planterId}
+                rotationDeg={selectedDeg}
+                onMove={() => {
+                  setRotationOpen(false)
+                  startReposition(selectedItem.id)
+                }}
+                onOpenRotate={() => setRotationOpen(true)}
+                onToggleLock={() => {
+                  setRotationOpen(false)
+                  toggleObjectLock(selectedItem.id)
+                }}
+                onRemove={() => {
+                  setRotationOpen(false)
+                  removeArrangement(selectedItem.id)
+                }}
+                onDeselect={() => {
+                  setRotationOpen(false)
+                  selectPlaced(null)
+                }}
+              />
             ) : (
-              <div data-ar-ui="true" className="pointer-events-auto flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!canPlaceNow}
-                  onClick={handleExplicitPlace}
-                  className="min-h-[48px] flex-1 rounded-full bg-[#1f4b38] px-5 text-sm font-bold text-white shadow-lg transition disabled:bg-[#17241c]/55 disabled:text-white/60"
-                >
-                  {activePreparedAlreadyPlaced
-                    ? 'Already placed — pick another'
-                    : canPlaceNow && activePreparedPlant
-                      ? `Place ${activePreparedPlant.name.split(' ')[0]}`
-                      : remainingCount === 0
-                        ? 'All prepared items placed'
-                        : 'Scan floor to place…'}
-                </button>
+              /* Scanning / Placement Ready — calm camera-first interface */
+              <div className="space-y-2">
+                {!sheetExpanded && !hasValidHit && remainingCount > 0 && (
+                  <div className="flex justify-center">
+                    <LiquidGlassSurface className="rounded-full px-3.5 py-1.5 text-[11.5px] font-medium text-white/90">
+                      Move phone slowly over the floor
+                    </LiquidGlassSurface>
+                  </div>
+                )}
+
+                <ArArrangementSheet
+                  catalog={catalog}
+                  snapshot={snapshot}
+                  placedByPreparedId={placedByPreparedId}
+                  activePreparedId={activePreparedId}
+                  expanded={sheetExpanded}
+                  remainingCount={remainingCount}
+                  onToggleExpanded={() => {
+                    setOverflowOpen(false)
+                    setSheetExpanded((v) => !v)
+                  }}
+                  onSelectPrepared={(prepId) => {
+                    setRotationOpen(false)
+                    selectPrepared(prepId)
+                  }}
+                />
+
+                <div data-ar-ui="true" className="pointer-events-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!canPlaceNow}
+                    onClick={handleExplicitPlace}
+                    className="liquid-pill-cta min-h-[50px] flex-1 rounded-full px-6 text-[14px] font-semibold"
+                  >
+                    {activePreparedAlreadyPlaced
+                      ? 'Already placed — pick another'
+                      : canPlaceNow && activePreparedPlant
+                        ? `Place ${activePreparedPlant.name.split(' ')[0]}`
+                        : remainingCount === 0
+                          ? 'All prepared items placed'
+                          : 'Scan floor to place…'}
+                  </button>
+                </div>
               </div>
             )}
           </div>

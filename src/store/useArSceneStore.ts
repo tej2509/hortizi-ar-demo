@@ -22,6 +22,8 @@ export interface PlacedArrangement {
   readonly yawRad: number
   /** Locked to 1.0 (real-world metric scale) in standard AR mode. */
   readonly scale: 1
+  /** When true, blocks move, rotate, remove, and Clear Unlocked at the store layer. */
+  readonly locked: boolean
   readonly anchorStatus: ArAnchorStatus
   /** Incremented whenever a reposition is confirmed so the anchor refreshes cleanly. */
   readonly poseVersion: number
@@ -62,8 +64,11 @@ interface ArSceneState {
   rotateObjectByDeg: (id: string, deltaDeg: number) => boolean
   setObjectRotationDeg: (id: string, deg: number) => boolean
   resetObjectRotation: (id: string) => boolean
+  setObjectLocked: (id: string, locked: boolean) => boolean
+  toggleObjectLock: (id: string) => boolean
   setAnchorStatus: (id: string, status: ArAnchorStatus) => void
-  removeArrangement: (id: string) => void
+  removeArrangement: (id: string) => boolean
+  clearUnlocked: () => number
   clearSession: () => void
 }
 
@@ -93,13 +98,14 @@ export function yawRadToDeg(rad: number): number {
 }
 
 /**
- * Revised Phase 5 AR scene registry.
+ * AR scene registry (Phases 5–6E).
  * Enforces strict separation between:
  *  - Prepared arrangements (session snapshot configured before AR)
  *  - Placed AR objects (at most 1 placed instance per preparedId)
  *  - Explicit placement authorization (NEVER triggered by swipe/scroll/select)
  *  - Safe repositioning (Cancel preserves original pose; Confirm preserves rotation & scale)
  *  - Explicit Y-axis rotation (preserves position, scale 1:1, and plant-planter alignment)
+ *  - Store-level object locking (locked objects cannot move, rotate, remove, or bulk-clear)
  */
 export const useArSceneStore = create<ArSceneState>((set, get) => ({
   preparedSnapshot: [],
@@ -196,6 +202,7 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
       position: [input.position[0], input.position[1], input.position[2]],
       yawRad: input.yawRad,
       scale: 1,
+      locked: false,
       anchorStatus: 'pending',
       poseVersion: 1,
       createdAt: now,
@@ -221,6 +228,7 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
     }
     const existing = state.items.find((i) => i.id === id)
     if (!existing) return
+    // Locked objects remain selectable so users can inspect or unlock them
     set({
       selectedId: existing.id,
       activePreparedId: existing.preparedId,
@@ -231,7 +239,7 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
   startReposition: (id) => {
     const state = get()
     const existing = state.items.find((i) => i.id === id)
-    if (!existing) return false
+    if (!existing || existing.locked) return false
     set({
       selectedId: existing.id,
       activePreparedId: existing.preparedId,
@@ -244,14 +252,14 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
     const state = get()
     if (state.interactionMode !== 'REPOSITIONING') return false
     const existing = state.items.find((i) => i.id === id)
-    if (!existing) return false
+    if (!existing || existing.locked) return false
 
     const now = nowMs ?? Date.now()
     if (!isHitPoseFresh(hitTimestampMs, now, maxAgeMs ?? DEFAULT_STALE_HIT_MS)) {
       return false
     }
 
-    // Update ONLY position & poseVersion; preserve id, preparedId, plantId, planterId, yawRad, scale: 1
+    // Update ONLY position & poseVersion; preserve id, preparedId, plantId, planterId, yawRad, scale: 1, locked
     set({
       items: state.items.map((item) =>
         item.id === id
@@ -278,7 +286,7 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
   rotateObjectByDeg: (id, deltaDeg) => {
     const state = get()
     const existing = state.items.find((i) => i.id === id)
-    if (!existing) return false
+    if (!existing || existing.locked) return false
     const nextRad = existing.yawRad + (deltaDeg * Math.PI) / 180
     set({
       items: state.items.map((item) => (item.id === id ? { ...item, yawRad: nextRad } : item)),
@@ -289,7 +297,7 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
   setObjectRotationDeg: (id, deg) => {
     const state = get()
     const existing = state.items.find((i) => i.id === id)
-    if (!existing) return false
+    if (!existing || existing.locked) return false
     const nextRad = (normalizeYawDeg(deg) * Math.PI) / 180
     set({
       items: state.items.map((item) => (item.id === id ? { ...item, yawRad: nextRad } : item)),
@@ -300,11 +308,33 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
   resetObjectRotation: (id) => {
     const state = get()
     const existing = state.items.find((i) => i.id === id)
-    if (!existing) return false
+    if (!existing || existing.locked) return false
     set({
       items: state.items.map((item) => (item.id === id ? { ...item, yawRad: 0 } : item)),
     })
     return true
+  },
+
+  setObjectLocked: (id, locked) => {
+    const state = get()
+    const existing = state.items.find((i) => i.id === id)
+    if (!existing) return false
+    if (existing.locked === locked) return true
+    set({
+      items: state.items.map((item) => (item.id === id ? { ...item, locked } : item)),
+      // Exit repositioning if an object is locked externally
+      interactionMode:
+        locked && state.selectedId === id && state.interactionMode === 'REPOSITIONING'
+          ? 'SELECTED'
+          : state.interactionMode,
+    })
+    return true
+  },
+
+  toggleObjectLock: (id) => {
+    const existing = get().items.find((i) => i.id === id)
+    if (!existing) return false
+    return get().setObjectLocked(id, !existing.locked)
   },
 
   setAnchorStatus: (id, anchorStatus) =>
@@ -312,21 +342,43 @@ export const useArSceneStore = create<ArSceneState>((set, get) => ({
       items: state.items.map((item) => (item.id === id ? { ...item, anchorStatus } : item)),
     })),
 
-  removeArrangement: (id) =>
-    set((state) => {
-      const removed = state.items.find((i) => i.id === id)
-      const nextItems = state.items.filter((i) => i.id !== id)
-      return {
-        items: nextItems,
-        selectedId: state.selectedId === id ? null : state.selectedId,
-        activePreparedId: removed ? removed.preparedId : state.activePreparedId,
-        interactionMode:
-          state.selectedId === id || state.interactionMode === 'REPOSITIONING'
-            ? 'SCANNING'
-            : state.interactionMode,
-      }
-    }),
+  removeArrangement: (id) => {
+    const state = get()
+    const target = state.items.find((i) => i.id === id)
+    if (!target || target.locked) return false
 
+    const nextItems = state.items.filter((i) => i.id !== id)
+    set({
+      items: nextItems,
+      selectedId: state.selectedId === id ? null : state.selectedId,
+      activePreparedId: target.preparedId,
+      interactionMode:
+        state.selectedId === id || state.interactionMode === 'REPOSITIONING'
+          ? 'SCANNING'
+          : state.interactionMode,
+    })
+    return true
+  },
+
+  clearUnlocked: () => {
+    const state = get()
+    const kept = state.items.filter((i) => i.locked)
+    const removedCount = state.items.length - kept.length
+    if (removedCount === 0) return 0
+
+    const selectedStillPresent = state.selectedId
+      ? kept.some((i) => i.id === state.selectedId)
+      : false
+
+    set({
+      items: kept,
+      selectedId: selectedStillPresent ? state.selectedId : null,
+      interactionMode: selectedStillPresent ? 'SELECTED' : 'SCANNING',
+    })
+    return removedCount
+  },
+
+  // Always cleans up entire transient scene on session exit (independent of lock flags)
   clearSession: () =>
     set({
       preparedSnapshot: [],
