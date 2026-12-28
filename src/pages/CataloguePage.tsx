@@ -14,10 +14,16 @@ import type { AppRoute } from '../utils/routing'
 interface CataloguePageProps {
   catalog: AssetCatalog
   preparedCount: number
+  heroPlantId?: string | null
   onNavigate: (route: AppRoute) => void
 }
 
-export function CataloguePage({ catalog, preparedCount, onNavigate }: CataloguePageProps) {
+export function CataloguePage({
+  catalog,
+  preparedCount,
+  heroPlantId,
+  onNavigate,
+}: CataloguePageProps) {
   const [environmentFilter, setEnvironmentFilter] = useState<CatalogueEnvironmentFilter>('all')
   const [query, setQuery] = useState('')
 
@@ -125,6 +131,7 @@ export function CataloguePage({ catalog, preparedCount, onNavigate }: CatalogueP
               key={plant.id}
               plant={plant}
               priority={idx < 5}
+              isHeroTarget={heroPlantId === plant.id}
               onOpen={(plantId) =>
                 onNavigate({ view: 'detail', plantId, planterId: plant.defaultPlanterId })
               }

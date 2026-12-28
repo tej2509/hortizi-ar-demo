@@ -1,5 +1,15 @@
 # Progress Report
 
+## Phase 6C — Plant Details Redesign, View Transitions & PlanterPicker Carousel (2026-12-28)
+- Committed Phase 6B checkpoint locally as **`756cc08`** (`feat: introduce Kota Stone design system and botanical catalogue`).
+- Implemented native **View Transitions API** shared-element morph (`src/utils/viewTransition.ts`, `hortizi-plant-hero` specimen plate) with non-blocking instant thumbnail backdrop under `StudioViewer`, CSS fade fallback, `prefers-reduced-motion` guard, and safe handling for `ready`/`updateCallbackDone`/`finished` aborts.
+- Redesigned `PlantDetailPage.tsx` (desktop split + sticky 3D stage, mobile sticky `+ Add to AR List` bar, hairline verified dimensions, collapsible `<details>` specs + QR code) and created `PlanterPicker.tsx` (zero-dep CSS scroll-snap mobile carousel / desktop 2-col grid, no autoplay/loop, clamped keyboard nav, uncropped `object-contain` silhouettes).
+- Fixed `PillNavigation` initial active-pill paint flash and compacted mobile viewer footer toolbar onto one row; removed unused `PlanterCard.tsx`.
+- All checks pass: `typecheck` 0, `lint` 0 warnings/errors (61 files), `vitest` **57/57** (11 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `294.85 kB` / `90.75 kB` gzip, `StudioViewer`: `35.56 kB` / `10.89 kB` gzip).
+- Live desktop (`1280×800`) and mobile (`390×844`) browser QA passed with **`0` console errors**, **`0` failed requests**, rapid Back/Forward verified, direct-route reload verified, and 3 screenshots archived.
+- **Stopped after Phase 6C** — awaiting approval before Phase 6D.
+- Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
+
 ## Phase 6B — Kota Stone Design System, Pill Nav & Catalogue Redesign (2026-12-28)
 - Completed Phase 6A React Bits 15-component source-code/licensing audit ([docs/reports/PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION.md)).
 - Established Kota Stone light-mode design system ([docs/DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)) with `Newsreader` + `Figtree` typography, restrained soft-neumorphism shadows, `0` new npm runtime deps, and `0` new WebGL contexts.

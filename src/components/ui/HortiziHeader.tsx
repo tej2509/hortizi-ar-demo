@@ -28,7 +28,10 @@ export function HortiziHeader({ route, preparedCount, onNavigate }: HortiziHeade
   }
 
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4">
+    <header
+      className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4"
+      style={{ viewTransitionName: 'hortizi-header' }}
+    >
       <a
         href={buildRouteHref({ view: 'catalogue' }, search)}
         onClick={handleHomeClick}

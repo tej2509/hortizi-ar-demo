@@ -97,7 +97,9 @@ export function PillNavigation({ route, preparedCount, onNavigate }: PillNavigat
           aria-current={route.view === 'catalogue' ? 'page' : undefined}
           className={`relative z-10 inline-flex min-h-[38px] items-center rounded-full px-3 text-[12px] font-semibold tracking-[-0.01em] whitespace-nowrap no-underline transition-colors sm:min-h-[40px] sm:px-4 sm:text-[13px] ${
             activeKey === 'catalogue'
-              ? 'text-[#f8f7f3]'
+              ? thumb.ready
+                ? 'text-[#f8f7f3]'
+                : 'bg-[var(--color-primary)] text-[#f8f7f3] shadow-[var(--shadow-pill-active)]'
               : 'text-[var(--color-text)] hover:text-[var(--color-primary)]'
           }`}
         >
@@ -113,7 +115,9 @@ export function PillNavigation({ route, preparedCount, onNavigate }: PillNavigat
           aria-current={route.view === 'builder' ? 'page' : undefined}
           className={`relative z-10 inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold tracking-[-0.01em] whitespace-nowrap no-underline transition-colors sm:min-h-[40px] sm:px-4 sm:text-[13px] ${
             activeKey === 'builder'
-              ? 'text-[#f8f7f3]'
+              ? thumb.ready
+                ? 'text-[#f8f7f3]'
+                : 'bg-[var(--color-primary)] text-[#f8f7f3] shadow-[var(--shadow-pill-active)]'
               : 'text-[var(--color-text)] hover:text-[var(--color-primary)]'
           }`}
         >

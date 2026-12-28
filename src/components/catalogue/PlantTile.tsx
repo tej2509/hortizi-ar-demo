@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import type { PlantAsset } from '../../types/catalog'
 import { hasVerifiedScientificName } from '../../utils/catalogueFilter'
 import { buildRouteHref } from '../../utils/routing'
+import { HERO_VIEW_TRANSITION_NAME } from '../../utils/viewTransition'
 
 /*
  * Spotlight hover sheen adapted from React Bits `SpotlightCard`
@@ -15,10 +16,18 @@ interface PlantTileProps {
   onOpen: (plantId: string) => void
   /** Load first-fold images eagerly; defer below-fold thumbnails. */
   priority?: boolean
+  /** True for at most one card matching the last-visited/active plant for View Transitions morphing. */
+  isHeroTarget?: boolean
 }
 
-export function PlantTile({ plant, onOpen, priority = false }: PlantTileProps) {
+export function PlantTile({
+  plant,
+  onOpen,
+  priority = false,
+  isHeroTarget = false,
+}: PlantTileProps) {
   const tileRef = useRef<HTMLAnchorElement>(null)
+  const plateRef = useRef<HTMLDivElement>(null)
   const verifiedTaxonomy = hasVerifiedScientificName(plant)
   const compactEnv =
     plant.environment === 'indoor_outdoor'
@@ -44,6 +53,15 @@ export function PlantTile({ plant, onOpen, priority = false }: PlantTileProps) {
       return
     }
     event.preventDefault()
+    // Assign the transition name strictly to this clicked tile before snapshot capture
+    document
+      .querySelectorAll<HTMLElement>(`[data-hero-plate="true"]`)
+      .forEach((node) => {
+        node.style.viewTransitionName = ''
+      })
+    if (plateRef.current) {
+      plateRef.current.style.viewTransitionName = HERO_VIEW_TRANSITION_NAME
+    }
     onOpen(plant.id)
   }
 
@@ -67,7 +85,12 @@ export function PlantTile({ plant, onOpen, priority = false }: PlantTileProps) {
     >
       {/* Botanical specimen plate framing the square thumbnail without clipping fronds */}
       <div className="p-2 pb-0 sm:p-2.5 sm:pb-0">
-        <div className="relative aspect-square w-full overflow-hidden rounded-[10px] bg-[var(--color-plate-bg)]">
+        <div
+          ref={plateRef}
+          data-hero-plate="true"
+          style={isHeroTarget ? { viewTransitionName: HERO_VIEW_TRANSITION_NAME } : undefined}
+          className="relative aspect-square w-full overflow-hidden rounded-[10px] bg-[var(--color-plate-bg)]"
+        >
           <img
             src={plant.thumbnailUrl}
             alt={plant.name}

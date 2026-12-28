@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useState } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import type { AssetCatalog, PlantAsset, PlanterAsset } from '../../types/catalog'
-import { StatusBadge } from '../ui/StatusBadge'
+import { HERO_VIEW_TRANSITION_NAME } from '../../utils/viewTransition'
 import { StudioScene, type BenchmarkPreset, type PerfSnapshot } from './StudioScene'
 import { useArrangementLoader } from './useArrangementLoader'
 import { ViewerErrorBoundary } from './ViewerErrorBoundary'
@@ -14,6 +14,9 @@ interface StudioViewerProps {
   isBenchmark: boolean
   onToggleBenchmark: () => void
   onReportChange?: (report: ReturnType<typeof useArrangementLoader>['report']) => void
+  /** Renders the plant thumbnail instantly under the WebGL stage for non-blocking View Transitions. */
+  heroThumbnailUrl?: string
+  heroThumbnailAlt?: string
 }
 
 export function StudioViewer({
@@ -23,6 +26,8 @@ export function StudioViewer({
   isBenchmark,
   onToggleBenchmark,
   onReportChange,
+  heroThumbnailUrl,
+  heroThumbnailAlt,
 }: StudioViewerProps) {
   const [resetToken, setResetToken] = useState(0)
   const [showStats, setShowStats] = useState(false)
@@ -47,67 +52,32 @@ export function StudioViewer({
 
   return (
     <section
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-3"
       aria-label={`Interactive 3D viewer for ${plant.name} in ${planter.shortName}`}
     >
-      {/* Viewer Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/20"
-            style={{ backgroundColor: planter.swatch }}
-            aria-hidden="true"
-          />
-          <span className="truncate font-semibold text-[var(--text-strong)]">
-            {isBenchmark ? 'Benchmark Mode (3 Instances)' : `${plant.name} · ${planter.shortName}`}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {isBenchmark && (
-            <select
-              aria-label="Benchmark preset"
-              value={benchmarkPreset}
-              onChange={(e) => setBenchmarkPreset(e.target.value as BenchmarkPreset)}
-              className="rounded-lg border border-[var(--border)] bg-white px-2 py-1 text-[11px] font-medium text-[var(--text-strong)]"
-            >
-              <option value="mixed_trio">Mixed Trio (CD + LS + AP)</option>
-              <option value="china_doll_3x">3× China Doll (~1.18M tris)</option>
-              <option value="lobby_shrub_3x">3× Lobby Shrub (~352k tris)</option>
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setShowStats((prev) => !prev)
-            }}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-              showStats
-                ? 'border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                : 'border-[var(--border)] bg-white text-[var(--text-strong)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            {showStats ? 'Hide Stats' : 'Stats'}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleBenchmark}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-              isBenchmark
-                ? 'border-[var(--border-strong)] bg-[var(--accent)] text-white'
-                : 'border-[var(--border)] bg-white text-[var(--text-strong)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            {isBenchmark ? 'Exit Benchmark' : 'Benchmark'}
-          </button>
-        </div>
-      </div>
-
-      {/* Interactive Stage */}
+      {/* Interactive Stage — keeps WebGL canvas free of filters during transitions */}
       <div
-        className="relative h-[clamp(360px,56svh,600px)] w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] shadow-[var(--shadow-sm)]"
+        className="kota-card relative h-[clamp(340px,54svh,580px)] w-full overflow-hidden rounded-[var(--radius-lg)]"
         style={{ background: 'var(--surface-stage)' }}
       >
+        {/* Instant hero thumbnail plate (fades out cleanly once GLB renders; removes background bars) */}
+        {heroThumbnailUrl && (
+          <div
+            data-detail-hero="true"
+            style={{ viewTransitionName: HERO_VIEW_TRANSITION_NAME }}
+            aria-hidden={!loaderState.isInitialLoading}
+            className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-[#c9cacb] transition-opacity duration-150 ${
+              !isBenchmark && loaderState.isInitialLoading ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <img
+              src={heroThumbnailUrl}
+              alt={heroThumbnailAlt ?? plant.name}
+              className="h-full w-full object-contain"
+            />
+          </div>
+        )}
+
         <ViewerErrorBoundary>
           <Canvas
             shadows="percentage"
@@ -148,15 +118,15 @@ export function StudioViewer({
           onClick={() => setResetToken((n) => n + 1)}
           aria-label="Reset 3D camera view"
           title="Reset camera view"
-          className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white/90 text-[var(--text-strong)] shadow-[var(--shadow-sm)] backdrop-blur transition hover:border-[var(--border-strong)] hover:bg-white"
+          className="absolute top-3.5 right-3.5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-[var(--color-surface)]/88 text-[var(--color-text)] shadow-[var(--shadow-raised-sm)] transition-colors hover:bg-[var(--color-surface)]"
         >
           <svg
-            width="18"
-            height="18"
+            width="17"
+            height="17"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -166,28 +136,26 @@ export function StudioViewer({
           </svg>
         </button>
 
-        {/* Initial Full Overlay Loader */}
+        {/* Subtle Non-blocking Initial Loader Chip (keeps hero specimen clearly visible) */}
         {!isBenchmark && loaderState.isInitialLoading && (
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--bg)]/70 backdrop-blur-[2px]"
+            className="pointer-events-none absolute bottom-3.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/70 bg-[var(--color-surface)]/92 px-3.5 py-1.5 text-[12px] font-semibold text-[var(--color-text)] shadow-[var(--shadow-raised-sm)] whitespace-nowrap"
           >
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" />
-            <p className="text-xs font-semibold text-[var(--text-strong)]">
-              Loading {plant.name} &amp; {planter.shortName}…
-            </p>
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-primary)]" />
+            Loading 3D specimen…
           </div>
         )}
 
-        {/* Non-blocking Replacement Pill */}
+        {/* Non-blocking Planter/Plant Replacement Pill */}
         {!isBenchmark && isReplacing && (
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border)] bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-strong)] shadow-[var(--shadow-md)]"
+            className="pointer-events-none absolute bottom-3.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/70 bg-[var(--color-surface)]/94 px-3.5 py-1.5 text-[12px] font-semibold text-[var(--color-text)] shadow-[var(--shadow-raised)] whitespace-nowrap"
           >
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" />
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-primary)]" />
             Updating {loaderState.isLoadingPlant ? 'plant' : 'planter'}…
           </div>
         )}
@@ -196,10 +164,14 @@ export function StudioViewer({
         {contextLost && (
           <div
             role="alert"
-            className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/90 p-4 text-center"
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[var(--color-surface)]/92 p-4 text-center"
           >
-            <p className="text-sm font-bold text-[var(--text-strong)]">WebGL context lost</p>
-            <p className="mt-1 text-xs text-[var(--text)]">Waiting for GPU recovery…</p>
+            <p className="font-display text-lg font-medium text-[var(--color-text)]">
+              WebGL context lost
+            </p>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Waiting for GPU recovery…
+            </p>
           </div>
         )}
 
@@ -207,66 +179,100 @@ export function StudioViewer({
         {(showStats || isBenchmark) && perf && (
           <dl
             aria-label="Rendering and cache telemetry"
-            className="pointer-events-none absolute top-3 left-3 z-10 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-white/92 px-3 py-2 font-mono text-[11px] text-[var(--text-strong)] shadow-[var(--shadow-sm)] backdrop-blur"
+            className="pointer-events-none absolute top-3.5 left-3.5 z-10 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-white/70 bg-[var(--color-surface)]/92 px-3 py-2 font-mono text-[11px] text-[var(--color-text)] shadow-[var(--shadow-raised-sm)]"
           >
             <div>
-              <dt className="inline text-[var(--text)]">FPS: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">FPS: </dt>
               <dd className="inline font-bold">{perf.fps}</dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Calls: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Calls: </dt>
               <dd className="inline font-bold">{perf.drawCalls}</dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Scene tris: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Scene tris: </dt>
               <dd className="inline font-bold">{perf.sceneTriangles.toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Meshes: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Meshes: </dt>
               <dd className="inline font-bold">{perf.sceneMeshes}</dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Pass tris: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Pass tris: </dt>
               <dd className="inline font-bold">{perf.triangles.toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Geo/Tex: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Geo/Tex: </dt>
               <dd className="inline font-bold">
                 {perf.geometries}/{perf.textures}
               </dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Cache: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Cache: </dt>
               <dd className="inline font-bold">
                 {perf.cachedEntries} ({perf.activeHandles} act)
               </dd>
             </div>
             <div>
-              <dt className="inline text-[var(--text)]">Hits/Load: </dt>
+              <dt className="inline text-[var(--color-text-muted)]">Hits/Load: </dt>
               <dd className="inline font-bold">
                 {perf.cacheHits}/{perf.totalLoads}
               </dd>
             </div>
           </dl>
         )}
+      </div>
 
-        {/* Composition / Phase Status Pill */}
-        {!isBenchmark && loaderState.report && !isReplacing && (
-          <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-1.5">
-            <StatusBadge tone="accent">
-              Anchor: {loaderState.report.anchorSource === 'node' ? 'plant_anchor' : 'fallback'} (y=
-              {loaderState.report.anchorLocalPosition[1].toFixed(3)} m)
-            </StatusBadge>
-            <StatusBadge>Total H: {loaderState.report.totalHeightM.toFixed(2)} m</StatusBadge>
-          </div>
-        )}
+      {/* Subtle Viewer Footer Toolbar (stays compact on mobile) */}
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <p className="truncate text-[11.5px] text-[var(--color-text-muted)] sm:text-[12px]">
+          <span className="hidden sm:inline">Drag to orbit · Scroll or pinch to zoom</span>
+          <span className="sm:hidden">Drag to orbit · Pinch to zoom</span>
+        </p>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isBenchmark && (
+            <select
+              aria-label="Benchmark preset"
+              value={benchmarkPreset}
+              onChange={(e) => setBenchmarkPreset(e.target.value as BenchmarkPreset)}
+              className="kota-inset-track min-h-[32px] rounded-full px-2.5 text-[11px] font-semibold text-[var(--color-text)] sm:min-h-[34px] sm:px-3 sm:text-[11.5px]"
+            >
+              <option value="mixed_trio">Mixed Trio (CD + LS + AP)</option>
+              <option value="china_doll_3x">3× China Doll (~1.18M tris)</option>
+              <option value="lobby_shrub_3x">3× Lobby Shrub (~352k tris)</option>
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowStats((prev) => !prev)}
+            className={`min-h-[32px] rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] sm:px-3 sm:text-[11.5px] ${
+              showStats
+                ? 'border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-primary-border)] hover:text-[var(--color-text)]'
+            }`}
+          >
+            {showStats ? 'Hide' : 'Stats'}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleBenchmark}
+            className={`min-h-[32px] rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] sm:px-3 sm:text-[11.5px] ${
+              isBenchmark
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[#f8f7f3]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-primary-border)] hover:text-[var(--color-text)]'
+            }`}
+          >
+            {isBenchmark ? 'Exit' : 'Benchmark'}
+          </button>
+        </div>
       </div>
 
       {/* Replacement Error Recovery Bar */}
       {loaderState.error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3.5 py-2 text-xs text-[var(--warning-text)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-3.5 py-2 text-xs text-[var(--color-warning-text)]"
         >
           <span>{loaderState.error}</span>
           <div className="flex gap-2">
@@ -287,12 +293,6 @@ export function StudioViewer({
           </div>
         </div>
       )}
-
-      <p className="px-0.5 text-[11px] text-[var(--earth)]">
-        Drag to orbit · Scroll/pinch to zoom · Live parent/child composition (
-        <code>ArrangementGroup → PlanterGroup + PlantMountGroup → PlantGroup</code>). Custom WebXR
-        AR begins in Phase 3.
-      </p>
     </section>
   )
 }

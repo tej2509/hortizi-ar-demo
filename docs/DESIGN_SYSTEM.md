@@ -63,8 +63,10 @@ License verified in [PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION
 
 | Component | Source Pattern | Phase | Implementation |
 | --- | --- | --- | --- |
-| `PillNavigation.tsx` | React Bits `PillNav` | 6B | Zero-dep CSS sliding pill thumb + `aria-current="page"` + `ResizeObserver` |
+| `PillNavigation.tsx` | React Bits `PillNav` | 6B/6C | Zero-dep CSS sliding pill thumb + `aria-current="page"` + `ResizeObserver` + no-flash initial active fill |
 | `CatalogueFilterBar.tsx` | React Bits `RubberSegment` | 6B | Zero-dep CSS spring thumb, `role="radiogroup"`, arrow-key navigation, verified `catalog.json` environments only |
-| `PlantTile.tsx` | React Bits `SpotlightCard` | 6B | Desktop-only (`pointerType === 'mouse'`) CSS variable radial sheen, zero RAF, zero React re-renders |
+| `PlantTile.tsx` | React Bits `SpotlightCard` | 6B/6C | Desktop-only (`pointerType === 'mouse'`) CSS variable radial sheen, zero RAF, `view-transition-name` hero source |
+| `PlanterPicker.tsx` | React Bits `Carousel` | 6C | Zero-dep CSS scroll-snap carousel on mobile (`< lg`), 2-col grid on desktop (`>= lg`), no autoplay/loop, clamped keyboard nav |
+| `viewTransition.ts` | Native View Transitions API | 6C | Morphs `hortizi-plant-hero` plate with `flushSync`, handles `ready`/`updateCallbackDone`/`finished` aborts, CSS fade fallback, respects `prefers-reduced-motion` |
 | `SearchField.tsx` | Native | 6B | Soft-inset search input, `Escape` clear, `aria-live` result count |
-| Inline `Icons.tsx` | Lucide-inspired SVG | 6B | Zero npm icon dependencies |
+| Inline `Icons.tsx` | Lucide-inspired SVG | 6B/6C | Zero npm icon dependencies |

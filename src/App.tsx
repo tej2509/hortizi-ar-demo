@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { detectImmersiveArSupport, type XrSupportStatus } from './ar/session/xrSupport'
 import { loadCatalog } from './assets/catalog'
 import { HortiziHeader } from './components/ui/HortiziHeader'
@@ -8,6 +8,7 @@ import { PlantDetailPage } from './pages/PlantDetailPage'
 import { useAppStore } from './store/useAppStore'
 import { usePreparedStore } from './store/usePreparedStore'
 import { buildRouteHref, parseAppRoute, type AppRoute } from './utils/routing'
+import { runWithViewTransition } from './utils/viewTransition'
 
 const LazyArExperience = lazy(() =>
   import('./components/ar-ui/ArExperience').then((m) => ({ default: m.ArExperience })),
@@ -24,6 +25,12 @@ export default function App() {
   const preparedArrangements = usePreparedStore((s) => s.arrangements)
 
   const [route, setRoute] = useState<AppRoute>({ view: 'catalogue' })
+  const routeRef = useRef<AppRoute>(route)
+  useEffect(() => {
+    routeRef.current = route
+  }, [route])
+  const [heroPlantId, setHeroPlantId] = useState<string | null>(null)
+  const [usedFallbackTransition, setUsedFallbackTransition] = useState(false)
   const [arOpen, setArOpen] = useState(false)
   const [arSnapshot, setArSnapshot] = useState(preparedArrangements)
   const [arSupport, setArSupport] = useState<XrSupportStatus>({
@@ -49,7 +56,11 @@ export default function App() {
         if (!active) return
         setCatalog(data)
         if (typeof window !== 'undefined') {
-          setRoute(parseAppRoute(window.location.pathname, window.location.search, data))
+          const initialRoute = parseAppRoute(window.location.pathname, window.location.search, data)
+          setRoute(initialRoute)
+          if (initialRoute.view === 'detail') {
+            setHeroPlantId(initialRoute.plantId)
+          }
         }
       })
       .catch((err: unknown) => {
@@ -76,21 +87,64 @@ export default function App() {
   useEffect(() => {
     if (!catalog || typeof window === 'undefined') return
     const handlePopState = () => {
-      setRoute(parseAppRoute(window.location.pathname, window.location.search, catalog))
+      const prev = routeRef.current
+      const next = parseAppRoute(window.location.pathname, window.location.search, catalog)
+      runWithViewTransition(
+        () => {
+          if (next.view === 'detail') setHeroPlantId(next.plantId)
+          else if (prev.view === 'detail') setHeroPlantId(prev.plantId)
+          else setHeroPlantId(null)
+          setUsedFallbackTransition(false)
+          setRoute(next)
+        },
+        {
+          onFallback: () => setUsedFallbackTransition(true),
+        },
+      )
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [catalog])
 
   const navigate = useCallback((nextRoute: AppRoute, options?: { replace?: boolean }) => {
-    setRoute(nextRoute)
-    if (typeof window !== 'undefined') {
+    const applyHistory = () => {
+      if (typeof window === 'undefined') return
       const href = buildRouteHref(nextRoute, window.location.search)
       if (options?.replace) window.history.replaceState(null, '', href)
       else window.history.pushState(null, '', href)
       if (!options?.replace) window.scrollTo({ top: 0, behavior: 'auto' })
     }
-  }, [])
+
+    // Planter swap inside the same PlantDetailPage must never trigger a page view transition
+    if (options?.replace) {
+      setRoute(nextRoute)
+      applyHistory()
+      return
+    }
+
+    const isHeroRoute =
+      nextRoute.view === 'detail' ||
+      (route.view === 'detail' && nextRoute.view === 'catalogue')
+
+    runWithViewTransition(
+      () => {
+        if (nextRoute.view === 'detail') {
+          setHeroPlantId(nextRoute.plantId)
+        } else if (route.view === 'detail' && nextRoute.view === 'catalogue') {
+          setHeroPlantId(route.plantId)
+        } else {
+          setHeroPlantId(null)
+        }
+        setUsedFallbackTransition(false)
+        setRoute(nextRoute)
+        applyHistory()
+      },
+      {
+        skip: !isHeroRoute && nextRoute.view === route.view,
+        onFallback: () => setUsedFallbackTransition(true),
+      },
+    )
+  }, [route])
 
   const handleLaunchAr = useCallback(() => {
     // Capture an immutable snapshot of prepared arrangements for this AR session
@@ -129,33 +183,40 @@ export default function App() {
       />
 
       {route.view === 'detail' && activePlant ? (
-        <PlantDetailPage
-          catalog={catalog}
-          plant={activePlant}
-          selectedPlanterId={
-            route.view === 'detail' && route.planterId
-              ? route.planterId
-              : activePlant.defaultPlanterId
-          }
-          onPlanterChange={(planterId) =>
-            navigate({ view: 'detail', plantId: activePlant.id, planterId }, { replace: true })
-          }
-          onNavigate={(next) => navigate(next)}
-        />
+        <div key={`detail-${activePlant.id}`} className={usedFallbackTransition ? 'page-fade-enter' : ''}>
+          <PlantDetailPage
+            catalog={catalog}
+            plant={activePlant}
+            selectedPlanterId={
+              route.view === 'detail' && route.planterId
+                ? route.planterId
+                : activePlant.defaultPlanterId
+            }
+            onPlanterChange={(planterId) =>
+              navigate({ view: 'detail', plantId: activePlant.id, planterId }, { replace: true })
+            }
+            onNavigate={(next) => navigate(next)}
+          />
+        </div>
       ) : route.view === 'builder' ? (
-        <ArrangementBuilderPage
-          catalog={catalog}
-          arSupport={arSupport}
-          emulateEnabled={emulateEnabled}
-          onNavigate={(next) => navigate(next)}
-          onLaunchAr={handleLaunchAr}
-        />
+        <div key="builder" className={usedFallbackTransition ? 'page-fade-enter' : ''}>
+          <ArrangementBuilderPage
+            catalog={catalog}
+            arSupport={arSupport}
+            emulateEnabled={emulateEnabled}
+            onNavigate={(next) => navigate(next)}
+            onLaunchAr={handleLaunchAr}
+          />
+        </div>
       ) : (
-        <CataloguePage
-          catalog={catalog}
-          preparedCount={preparedArrangements.length}
-          onNavigate={(next) => navigate(next)}
-        />
+        <div key="catalogue" className={usedFallbackTransition ? 'page-fade-enter' : ''}>
+          <CataloguePage
+            catalog={catalog}
+            preparedCount={preparedArrangements.length}
+            heroPlantId={heroPlantId}
+            onNavigate={(next) => navigate(next)}
+          />
+        </div>
       )}
 
       {arOpen && (
