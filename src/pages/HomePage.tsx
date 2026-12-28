@@ -284,7 +284,7 @@ export function HomePage() {
           <LazyArExperience
             plant={selectedPlant}
             planter={selectedPlanter}
-            supported={arSupport.supported}
+            support={arSupport}
             onClose={() => setArOpen(false)}
           />
         </Suspense>

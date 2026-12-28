@@ -32,3 +32,6 @@ Thumbs.db
 
 # Tooling indexes
 .spannercg/
+
+# Vercel local link metadata
+.vercel

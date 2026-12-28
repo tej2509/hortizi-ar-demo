@@ -9,9 +9,11 @@ import {
   transitionArState,
   type ArSessionEvent,
   type ArSessionState,
+  type XrSupportStatus,
 } from '../../ar/session'
 import type { PlantAsset, PlanterAsset } from '../../types/catalog'
 import { StatusBadge } from '../ui/StatusBadge'
+import { ArDiagnosticsPanel } from './ArDiagnosticsPanel'
 import { ArSessionScene } from './ArSessionScene'
 
 function XrReadySignal({ onReady }: { onReady: () => void }) {
@@ -24,7 +26,7 @@ function XrReadySignal({ onReady }: { onReady: () => void }) {
 interface ArExperienceProps {
   plant: PlantAsset
   planter: PlanterAsset
-  supported: boolean
+  support: XrSupportStatus
   onClose: () => void
 }
 
@@ -33,8 +35,15 @@ function shouldEnableDevEmulator(): boolean {
   return new URLSearchParams(window.location.search).get('xr-emulate') === '1'
 }
 
-export function ArExperience({ plant, planter, supported, onClose }: ArExperienceProps) {
+function shouldEnableDebugPanel(): boolean {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get('ar-debug') === '1'
+}
+
+export function ArExperience({ plant, planter, support, onClose }: ArExperienceProps) {
+  const supported = support.supported
   const emulate = useMemo(() => shouldEnableDevEmulator(), [])
+  const debugEnabled = useMemo(() => shouldEnableDebugPanel(), [])
   const store = useMemo(() => createHortiziXrStore({ emulate }), [emulate])
   const [sessionState, setSessionState] = useState<ArSessionState>(
     supported || emulate ? 'ready' : 'unsupported',
@@ -42,6 +51,7 @@ export function ArExperience({ plant, planter, supported, onClose }: ArExperienc
   const [errorDetail, setErrorDetail] = useState<{ title: string; message: string } | null>(null)
   const [isActiveSession, setIsActiveSession] = useState(false)
   const [isXrReady, setIsXrReady] = useState(false)
+  const [showLauncherDiag, setShowLauncherDiag] = useState(debugEnabled)
   const endingRef = useRef(false)
   const handleXrReady = useCallback(() => setIsXrReady(true), [])
 
@@ -150,10 +160,29 @@ export function ArExperience({ plant, planter, supported, onClose }: ArExperienc
 
               <ul className="mt-5 space-y-1.5 text-xs leading-relaxed text-[var(--text)]">
                 <li>1. Tap <strong>Start AR Session</strong> and allow camera permission.</li>
-                <li>2. Move your phone slowly toward a well-lit floor surface.</li>
-                <li>3. When the white/green reticle appears, tap <strong>Place here</strong>.</li>
+                <li>2. Move your phone slowly toward a well-lit <strong>floor</strong> surface (avoid tables/counters).</li>
+                <li>3. When the white/green reticle appears, tap <strong>Place here</strong> (or tap open space if controls are hidden).</li>
                 <li>4. Walk around the plant or tap <strong>Reposition</strong> / <strong>Remove</strong>.</li>
               </ul>
+
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowLauncherDiag((v) => !v)}
+                  className="text-[11px] font-semibold text-[var(--accent)] underline hover:no-underline"
+                >
+                  {showLauncherDiag ? 'Hide technical diagnostics' : 'Show technical diagnostics'}
+                </button>
+                {showLauncherDiag && (
+                  <div className="mt-2">
+                    <ArDiagnosticsPanel
+                      support={support}
+                      sessionState={sessionState}
+                      sessionError={errorDetail}
+                    />
+                  </div>
+                )}
+              </div>
 
               {errorDetail && (
                 <div
@@ -217,7 +246,10 @@ export function ArExperience({ plant, planter, supported, onClose }: ArExperienc
               <ArSessionScene
                 plant={plant}
                 planter={planter}
+                support={support}
                 sessionState={sessionState}
+                debugEnabled={debugEnabled || showLauncherDiag}
+                sessionError={errorDetail}
                 dispatchState={dispatchState}
                 onExit={handleExitAr}
               />

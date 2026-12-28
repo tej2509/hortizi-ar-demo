@@ -94,25 +94,50 @@ Fixing barrel imports (`../assets` → `../assets/catalog`, `../ar/session` → 
 
 ---
 
-## 7. Physical Android Testing Procedure (PENDING)
+## 7. Physical Android Testing Preparation & Procedure (PENDING)
+
+### Phase 3 Checkpoint Commit
+- Committed locally as `27be94f feat: implement custom WebXR single-object AR experience` (no remote configured, nothing pushed).
+
+### Physical-Device Risk Hardening Applied (Post-`27be94f`)
+1. **DOM Overlay `beforexrselect` Delegation:** Extended `beforexrselect` suppression from only the top bar to ALL interactive controls marked `data-ar-ui="true"` (top status/Exit/Diag bar **and** bottom Place/Reposition/Remove bar), preventing UI taps from firing unintended WebXR `select` events.
+2. **Stale Hit-Test Protection:** Immediately clears `latestValidPosRef`, `latestValidQuatRef`, and `lastHitTimestampRef` when `getWorldMatrix()` returns `false` or hits are non-horizontal, and rejects any hit older than `750 ms` inside `handlePlace()`.
+3. **Anchor Creation Race Guard:** Added `placementGenRef` counter so if the user removes, repositions, or exits AR while `await requestAnchor()` is pending, the resolved `XRAnchor` is immediately deleted instead of leaking.
+4. **Horizontal Surface ≠ Floor Caveat:** Added explicit user guidance in the launcher and diagnostics panel noting that horizontal plane detection also matches tables, chairs, and counters.
+5. **Dev-Only Diagnostics Panel (`ArDiagnosticsPanel.tsx`):** Accessible via `?ar-debug=1` or the compact `Diag` / `Show technical diagnostics` toggle. Displays secure-context status, `navigator.xr` presence, `immersive-ar` support, session state, `hit-test` & `dom-overlay` active flags, placement freshness (`valid`/`stale`/`none` + age ms), anchor availability/status, approximate FPS, `Scene tris`, `Pass tris`/`Calls`, and session errors. Collects zero personal information.
+6. **Checks after hardening:** `typecheck` (`EXIT 0`), `lint` (`EXIT 0`, 0 warnings/errors, 44 files), `test` (`EXIT 0`, 35/35 passed), `build` (`EXIT 0`, `index-*.js` `261.40 kB` / `82.56 kB` gzip).
+
+### Hosted HTTPS Testing Environment — Vercel (`hortizi-ar-customization`, Emulator OFF)
+- **Independent Vercel Project:** `charantejkodur1608-6055/hortizi-ar-customization` (separate from `hortizi-ar-demo`; baseline untouched)
+- **Public Testing URL (no login required):** `https://hortizi-ar-customization.vercel.app`
+- **Diagnostics URL (`?ar-debug=1`):** `https://hortizi-ar-customization.vercel.app/?ar-debug=1`
+- **Unique Deployment URL:** `https://hortizi-ar-customization-d8zp456i3-charantejkodur1608-6055.vercel.app`
+- **Deployment Note:** Because this was the new project's very first deployment, Vercel assigned it to the project's primary `.vercel.app` alias (publicly accessible without a Vercel account). Subsequent deploys without `--prod` will create Preview deployments. Deployment authorized exclusively for physical AR validation.
+- **Cleanup:** Temporary `localhost.run` SSH tunnel, local Vite dev server (`127.0.0.1:5175`), and temporary `.env.local` were stopped/removed after verifying the Vercel deployment.
+- **Unauthenticated HTTPS Verification (39/39 HTTP 200, 0 failures, 0 redirects):**
+  - `/` (`text/html; charset=utf-8`), `/?ar-debug=1` (`text/html; charset=utf-8`), `/ar-spa-route-check` (SPA rewrite → `index.html`, `HTTP 200`)
+  - `/models/catalog.json` (`application/json; charset=utf-8`, `26,699 B`, `CORS=*`)
+  - `/draco/gltf/draco_decoder.wasm` (`application/wasm`, `192,420 B`, `CORS=*`), `draco_decoder.js` (`512,465 B`), `draco_wasm_wrapper.js` (`58,456 B`)
+  - All **10 plant GLBs** + **6 planter GLBs** (`model/gltf-binary`, `CORS=*`, exact non-empty byte sizes)
+  - All **16 WebP previews** (`image/webp`, `CORS=*`, exact non-empty byte sizes)
 
 **Requirements:**
 - ARCore-supported Android phone with updated **Google Play Services for AR** and **Chrome**
-- **HTTPS** origin (e.g., temporary HTTPS tunnel added via `VITE_ALLOWED_HOSTS` in `.env.local`, or authorized preview deployment)
+- **HTTPS** URL above (emulator flag `?xr-emulate=1` must **NOT** be included)
 
 **Test Checklist (mark PASS/FAIL only after real-device execution):**
-- [ ] Open HTTPS URL in Chrome Android; record device model, Android version, Chrome version
-- [ ] Confirm AR card shows `AR Ready` and `Open AR View` is enabled
-- [ ] Tap `Start AR Session` and grant camera permission
-- [ ] Slowly scan a well-lit floor surface; confirm white/green reticle appears and tracks smoothly
-- [ ] Verify reticle hides when pointing at walls, ceiling, or occluded areas
-- [ ] Tap `Place here` with **Areca Palm + Dark Ribbed Ceramic**; confirm metric scale & floor contact
-- [ ] Walk 360° around the placed arrangement; verify spatial stability & optional anchor badge
-- [ ] Tap `Reposition` and place at a second spot (confirm **only 1** arrangement exists)
+- [ ] Open `https://hortizi-ar-customization.vercel.app/?ar-debug=1` in Chrome Android; record device model, Android version, Chrome version
+- [ ] Confirm AR card shows `AR Ready` and `Open AR View` is enabled (check `HTTPS/Secure: yes`, `immersive-ar: supported`)
+- [ ] Keep default **Areca Palm + Dark Ribbed Ceramic** selected; tap `Open AR View` → `Start AR Session` and grant camera permission
+- [ ] Slowly scan a well-lit **floor** surface; confirm white/green reticle appears and tracks smoothly
+- [ ] Verify reticle hides when pointing at walls, ceiling, or occluded areas (and note tables/counters also match horizontal checks)
+- [ ] Tap `Place here` (or tap open space if DOM overlay unavailable); confirm metric scale, planter floor contact, and `plant_anchor` alignment
+- [ ] Walk 360° around the placed arrangement; verify spatial stability and note `Anchors` status (`anchored` vs `world_fallback`) and approximate FPS
+- [ ] Tap `Reposition` and place at a second spot (confirm **only 1** arrangement exists and bottom-bar tap doesn't trigger unintended `select`)
 - [ ] Tap `Remove`, verify clean reset to scanning
-- [ ] Tap `Exit AR` and re-launch AR twice to verify clean session teardown/restart
+- [ ] Tap `Exit AR`, return safely to 3D Studio, and re-launch AR twice to verify clean session teardown/restart
 
-*Status:* **Not executed yet** (no physical Android device connected in this session).
+*Status:* **PENDING — Awaiting user physical Android test results.**
 
 ---
 
