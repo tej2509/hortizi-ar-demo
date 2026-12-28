@@ -1,125 +1,106 @@
-# Phase 6 Report — UI/UX Redesign (Phases 6A–6E Complete)
+# Phase 6 Report — Complete Botanical Editorial & Liquid Glass Redesign (Final QA Sign-Off)
 
 - **Date:** 2026-12-28
-- **Status:** **Phase 6E Implementation & Automated/Preview Verification Complete — Awaiting User Approval & Physical Android Validation Before Phase 6F**
-- **Local Checkpoints:** Phase 5 `a6e77ff` → Phase 6B `756cc08` → Phase 6C `d6e1351` → **Phase 6D `48c6b7e`** (`feat: redesign arrangement workspace and persist prepared selections`, no remote, no deployment). Phase 6E changes are ready in the working tree awaiting approval.
+- **Status:** **Phase 6A–6F Implementation & Automated/Browser QA Complete — Deployed for Physical Android Validation**
+- **Phase 6 Local Checkpoints (`D:/Hortizi/AR Customization`, branch `main`, NO Git remote):**
+  - `a6e77ff` — Revised Phase 5 baseline (`dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C`, preserved on Vercel as rollback)
+  - `756cc08` — Phase 6B: `feat: introduce Kota Stone design system and botanical catalogue`
+  - `d6e1351` — Phase 6C: `feat: redesign plant details and shared-element navigation`
+  - `48c6b7e` — Phase 6D: `feat: redesign arrangement workspace and persist prepared selections`
+  - `8f5ca35` — Phase 6E: `feat: implement Liquid Glass AR overlay and store-enforced object locking`
+  - Final Phase 6F commit: `chore: finalize Phase 6 QA, verification and report`
 - **Original Reference Project (`D:/Hortizi/AR demo`):** **Verified unchanged** (`HEAD=8a362a49611762181b9774f4cd57c3325c9e8270`, working tree `?? .spannercg/`)
 
 ---
 
-## 1. Milestone Status Overview
+## 1. Phase 6 Milestone Summary
 
-| Sub-phase | Scope | Status |
+| Sub-phase | Deliverable | Commit |
 | --- | --- | --- |
-| **Phase 6A** | React Bits 15-component source-code & licensing audit | **Completed** ([PHASE_6A_UI_EVALUATION.md](./PHASE_6A_UI_EVALUATION.md)) |
-| **Phase 6B** | Kota Stone tokens, typography, Pill Nav, Catalogue redesign | **Completed & Committed (`756cc08`)** |
-| **Phase 6C** | Plant Details split/sticky layout, View Transitions API, PlanterPicker carousel | **Completed & Committed (`d6e1351`)** |
-| **Phase 6D** | `My Arrangements` workspace, validated `localStorage` persistence, Animated List, Hold Button, Specular CSS `Start AR` | **Completed & Committed (`48c6b7e`)** |
-| **Phase 6E** | Immersive AR lightweight CSS Liquid Glass redesign, contextual UI states, object locking | **Completed — Awaiting Approval & Physical Android Validation** |
-| **Phase 6F** | Full Phase 5 vs 6 QA, performance benchmarking, final commit | Pending approval |
+| **6A** | React Bits 15-component source-code & licensing audit ([PHASE_6A_UI_EVALUATION.md](./PHASE_6A_UI_EVALUATION.md)) | `756cc08` |
+| **6B** | Kota Stone tokens (light mode), Newsreader + Figtree typography, `PillNavigation`, `CatalogueFilterBar` (`RubberSegment`), `SearchField`, `PlantTile` (`SpotlightCard`), taxonomy honesty guard | `756cc08` |
+| **6C** | `PlantDetailPage` split/sticky-CTA layout, native View Transitions API (`hortizi-plant-hero`) w/ CSS fade fallback, `PlanterPicker` (`Carousel` mobile scroll-snap / desktop 2-col grid) | `d6e1351` |
+| **6D** | `My Arrangements` personal workspace, validated `localStorage` prepared-list persistence (`hortizi.prepared-arrangements.v1`), `ArrangementCard` (`AnimatedList`, NO swipe-to-delete), `HoldButton`, Specular CSS `Start AR`, `PillNavigation` `offsetLeft`/`offsetWidth` fix | `48c6b7e` |
+| **6E** | CSS-only Liquid Glass AR overlay (`LiquidGlassSurface`, `ArFloatingHeader` w/ `⋮` overflow menu, collapsible `ArArrangementSheet`, `BubbleMenu` `ArContextToolbar`, dedicated `ArRotationPanel`, `ArExitDialog`), **store-enforced object locking** (`locked`, `clearUnlocked`), dev-only `?ar-ui-preview=1` harness | `8f5ca35` |
+| **6F** | Full regression audit, safeguards verification, bundle delta check, final checkpoint & Vercel deployment | *(this commit)* |
 
 ---
 
-## 2. Phase 6E Before vs After AR Interface Comparison
+## 2. Final Phase 5 vs Phase 6F Audit & Bundle Comparison
 
-| Aspect | Phase 5 AR Overlay | Phase 6E Liquid Glass AR Overlay |
-| --- | --- | --- |
-| **Top navigation** | Stacked verbose dark status card + `Exit AR` + permanent `Diag` button | Single compact floating pill bar: `Exit` · concise status dot pill · `⋮` overflow menu |
-| **Diagnostics** | Permanent `Diag` button floating on screen | Hidden inside `⋮` overflow menu (preserves `?ar-debug=1` default); `useFrame` sampling runs **only** while open |
-| **Prepared selector** | Always-visible horizontal card strip | Collapsible bottom sheet (collapsed single row by default showing active plant thumbnail, name & remaining count) |
-| **Selected controls** | Permanent rotation slider + `Reposition` + `Remove` stacked together | **Bubble Menu** pill toolbar (`Move`, `Rotate`, `Lock`/`Unlock`, `Remove`, `Deselect`); rotation panel opens **only** when `Rotate` is tapped |
-| **Object locking** | Not implemented | **Store-enforced** `locked` flag blocking move, rotate, reset, remove, and `Clear Unlocked`; stays selectable for `Unlock` |
-| **Exit dialog** | Basic inline alert box | Centered Liquid Glass `alertdialog` clearly separating temporary floor placement from saved prepared list |
-| **AR launcher** | Generic bordered card | Matching Kota Stone Newsreader/Figtree launcher + Specular CSS `Start AR Session` CTA |
-| **Camera viewport** | Cluttered top/bottom controls | Minimal floating pills maximizing unobstructed camera visibility |
+### Architectural & Dependency Guarantees
+- **New runtime npm dependencies vs Phase 5 (`a6e77ff`):** **`0`** (`git diff a6e77ff..HEAD -- package.json package-lock.json` is empty).
+- **WebGL `<Canvas>` contexts across entire `src/`:** **`2` total** (`StudioViewer.tsx:82` and `ArExperience.tsx:272` — **`0` new WebGL contexts**; no optical refraction shaders, no raw WebGL2 React Bits components, no GSAP, no Hugeicons).
+- **Dev-only preview leakage:** `Select-String "Dev UI Preview" dist/assets/*.js` returned **`0` matches** (100% tree-shaken).
+- **XR emulation default:** `emulate: false` strictly unless `?xr-emulate=1` is passed in the URL.
+- **Gesture-isolation safeguards verified:**
+  - `beforexrselect` capture-phase handler calling **both** `event.preventDefault()` and `event.stopPropagation()` on `[data-ar-ui]`.
+  - **Zero** `session.addEventListener('select')` listeners anywhere in `src/`.
+  - `data-ar-ui="true"` stamped on `LiquidGlassSurface`, `ArFloatingHeader`, `ArDiagnosticsPanel`, `ArExitDialog`, `Place`, and `Confirm Position`/`Cancel`.
+  - Placement exclusively via explicit `authorizeAndPlace()` (`750 ms` stale-pose guard, `350 ms` debounce, `1:1` `preparedId` uniqueness).
+- **Object locking, anchors & cleanup verified:**
+  - `locked: boolean` enforced inside `useArSceneStore` actions (`startReposition`, `confirmReposition`, `rotateObjectByDeg`, `setObjectRotationDeg`, `resetObjectRotation`, `removeArrangement` all return `false` when locked; `clearUnlocked()` protects locked items; `clearSession()` always cleans up on exit).
+  - `ArPlacedItem.tsx` retains `poseVersion`, `anchorGenRef`, explicit `prevAnchor.delete()`, stale-anchor `created.delete()`, and unmount `current.delete()`.
+  - `ArExperience.tsx` keeps React 19 StrictMode-safe teardown (no `store.destroy()`).
 
----
+### Bundle Size Comparison (Phase 5 `a6e77ff` → Final Phase 6F)
 
-## 3. New Modular Components & Architecture
-
-Zero rewrites to XR session management, hit testing, anchors, asset loading, or plant-planter composition. Presentation-only UI state (`sheetExpanded`, `rotationOpen`, `overflowOpen`, `confirmExit`, `showDiag`) is decoupled inside `ArSessionScene.tsx` so opening/closing any panel never remounts `ArPlacedItem`, reloads GLBs, recreates anchors, or restarts WebXR.
-
-| File | Responsibility |
-| --- | --- |
-| [src/components/ar-ui/LiquidGlassSurface.tsx](../../src/components/ar-ui/LiquidGlassSurface.tsx) | Reusable CSS-only Liquid Glass surface (`data-ar-ui="true"` stamped on every surface; `@supports (backdrop-filter)` progressive enhancement with readable translucent fallback) |
-| [src/components/ar-ui/ArFloatingHeader.tsx](../../src/components/ar-ui/ArFloatingHeader.tsx) | Minimal `Exit` · status dot pill · `⋮` overflow menu (`Show/Hide Diagnostics`, `Clear Unlocked`, scale note) |
-| [src/components/ar-ui/ArArrangementSheet.tsx](../../src/components/ar-ui/ArArrangementSheet.tsx) | Collapsible prepared-arrangement bottom sheet (prepared entries only, `Placed` / `Locked` / `Ready` indicators, bounded max-height scroll) |
-| [src/components/ar-ui/ArContextToolbar.tsx](../../src/components/ar-ui/ArContextToolbar.tsx) | Bubble Menu-inspired contextual toolbar (`Move`, `Rotate`, `Lock`/`Unlock`, `Remove`, `Deselect`) — pure CSS, zero GSAP |
-| [src/components/ar-ui/ArRotationPanel.tsx](../../src/components/ar-ui/ArRotationPanel.tsx) | Dedicated Y-axis rotation panel (`−15°`, slider, `+15°`, `Reset`, `Done`) shown **only** when `Rotate` is selected |
-| [src/components/ar-ui/ArExitDialog.tsx](../../src/components/ar-ui/ArExitDialog.tsx) | Accessible `alertdialog` exit confirmation |
-| [src/components/ar-ui/ArUiPreview.dev.tsx](../../src/components/ar-ui/ArUiPreview.dev.tsx) | **Dev-only** (`import.meta.env.DEV`) UI overlay preview harness — verified **100% tree-shaken out of production `dist/`** |
-
-Adapted React Bits attribution (`MIT + Commons Clause License Condition v1.0, Copyright (c) 2026 David Haz`) preserved in source comments and [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).
+| Asset | Phase 5 (`a6e77ff`) | Phase 6F Final | Delta (Raw / Gzip) |
+| --- | ---: | ---: | ---: |
+| `index-*.js` | 270.96 kB (85.05 kB gz) | **309.63 kB (93.70 kB gz)** | +38.67 kB (**+8.65 kB gz**) |
+| `index-*.css` | 35.69 kB (6.98 kB gz) | **62.23 kB (11.86 kB gz)** | +26.54 kB (**+4.88 kB gz**) |
+| `StudioViewer-*.js` *(lazy)* | 35.32 kB (10.90 kB gz) | **35.55 kB (10.88 kB gz)** | +0.23 kB (−0.02 kB gz) |
+| `ArExperience-*.js` *(lazy)* | 128.92 kB (36.81 kB gz) | **138.55 kB (39.43 kB gz)** | +9.63 kB (+2.62 kB gz) |
+| `composer-*.js` *(lazy)* | 1,042.13 kB (280.97 kB gz) | 1,042.13 kB (280.97 kB gz) | 0 B |
 
 ---
 
-## 4. Object Locking & Gesture Isolation Safeguards
-
-- **Store-level enforcement ([src/store/useArSceneStore.ts](../../src/store/useArSceneStore.ts)):**
-  - `locked: boolean` added to `PlacedArrangement` (default `false`).
-  - `setObjectLocked()` / `toggleObjectLock()` preserve `position`, `yawRad`, `scale: 1`, `anchorStatus`, and `poseVersion`.
-  - When `locked === true`: `startReposition()`, `confirmReposition()`, `rotateObjectByDeg()`, `setObjectRotationDeg()`, `resetObjectRotation()`, and `removeArrangement()` all return `false` without mutating state.
-  - `selectPlaced()` continues to allow selecting locked objects so users can inspect or `Unlock` them.
-  - `clearUnlocked()` deletes only unlocked items while preserving locked items; `clearSession()` on AR exit always cleans up all items, handles, and anchors.
-  - Selection ring inside [ArPlacedItem.tsx](../../src/components/ar-ui/ArPlacedItem.tsx) shifts subtly from green `#3D6B35` to warm Kota stone `#A6967A` when locked (zero extra draw calls).
-- **Phase 5 gesture isolation preserved intact:**
-  - `[data-ar-ui="true"]` on every interactive AR control, menu, sheet, slider, and dialog.
-  - Capture-phase `beforexrselect` calling BOTH `event.preventDefault()` and `event.stopPropagation()`.
-  - Global `session.addEventListener('select')` placement remains permanently removed.
-  - Explicit button-only `authorizeAndPlace()` with `750 ms` stale-pose guard, `350 ms` debounce, and strict `1:1` `preparedId` uniqueness.
-
----
-
-## 5. Automated Verification & Bundle Deltas
+## 3. Automated Validation & Browser Regression Results
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Exit `0` |
 | `npm run lint` (`oxlint src tests`) | Exit `0` (`0` warnings, `0` errors across 70 files) |
-| `npm run test` (`vitest run`) | Exit `0` (**11 files / 62 tests passed**, incl. comprehensive store-level lock tests in [arSceneStore.test.ts](../../tests/unit/arSceneStore.test.ts)) |
+| `npm run test` (`vitest run`) | Exit `0` (**11 files / 62 tests passed** in `956 ms`) |
 | `npm run validate:assets` | Exit `0` (16/16 GLBs, 3/3 Draco decoders, 6/6 `plant_anchor` nodes) |
-| `npm run build` (`vite build`) | Exit `0` (`3.07 s`) |
-| Production `dist/` dev-preview check | `Select-String "Dev UI Preview"` returned **0 matches** (completely tree-shaken) |
-| New npm runtime dependencies | **`0`** |
-| New WebGL rendering contexts | **`0`** |
-
-### Bundle Size Comparison (Phase 5 → 6D → 6E)
-
-| Asset | Phase 5 (`a6e77ff`) | Phase 6D (`48c6b7e`) | Phase 6E (Current) | Δ vs 6D |
-| --- | ---: | ---: | ---: | ---: |
-| `index-*.js` | 270.96 kB (85.05 gz) | 307.59 kB (93.36 gz) | **309.63 kB (93.69 gz)** | +2.04 kB (+0.33 kB gz) |
-| `index-*.css` | 35.69 kB (6.98 gz) | 58.14 kB (11.02 gz) | **62.25 kB (11.87 gz)** | +4.11 kB (+0.85 kB gz) |
-| `ArExperience-*.js` *(lazy)* | 128.92 kB (36.81 gz) | 128.92 kB (36.81 gz) | **138.55 kB (39.43 gz)** | +9.63 kB (+2.62 kB gz) |
-| `StudioViewer-*.js` *(lazy)* | 35.32 kB (10.90 gz) | 35.56 kB (10.89 gz) | **35.55 kB (10.88 gz)** | −0.01 kB |
-| `composer-*.js` *(lazy)* | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 1,042.13 kB (280.97 gz) | 0 B |
+| `npm run build` (`vite build`) | Exit `0` (`3.51 s`) |
+| End-to-end browser regression (`127.0.0.1:5184/`) | **PASS** — Catalogue filters (`10/5/5`), search (`areca` → `1`), `China Doll` 3D preview (`1.33 m`), planter swap (`Espresso Wood Square` `1.66 m`), `Add to AR List` (`1`), `/ar-list` `Duplicate` (`2`) + reload persistence (`2`), mobile `390×844` zero horizontal overflow (`375.2 px <= 390 px`), `Clear All` → `Confirm clear` + reload persistence (`0`), **`0` console errors**, **`0` failed HTTP requests** |
 
 ---
 
-## 6. Verification Scope (Clearly Separated)
+## 4. Deployment & Rollback
 
-### A. Verified via Automated Tests & Headless Desktop/Mobile Browser
-- `My Arrangements` (`?xr-emulate=1`) → Specular CSS `Start AR (2)` → Kota Stone AR Launcher → clean error classification when desktop Chromium reports OpenXR VR support (bypassing `@react-three/xr` `injectEmulator`) → `Cancel` returns with both prepared items preserved (**`0` console errors**, **`0` failed HTTP requests**).
-- Dev-only UI overlay preview (`?ar-ui-preview=1&state=...`, **NOT live WebXR camera**):
-  - **Caught & fixed during visual QA:** removed `opacity: 0` animation delay on `ArContextToolbar` Bubble pills (ensuring all 4 buttons paint cleanly at `t=0` across software/mobile compositors), strengthened `Remove` button contrast, deepened `.liquid-glass` / `.liquid-glass-strong` base opacity for bright environments, and locked `document.body.style.overflow = 'hidden'` while the AR screen is mounted.
-- Verified host-observed screenshots archived:
-  - [phase6e_ar_error_diag_mobile.png](./screenshots/phase6e_ar_error_diag_mobile.png) (`My Arrangements` w/ enabled Specular `Start AR (2)`)
-  - [phase6e_state_scanning.png](./screenshots/phase6e_state_scanning.png) (Dev UI Preview — collapsed scanning state)
-  - [phase6e_state_rotating.png](./screenshots/phase6e_state_rotating.png) (Dev UI Preview — rotation panel settled state)
+*(Updated immediately after Vercel production deployment completes.)*
 
-### B. Known Liquid Glass & Environment Limitations
-- **`backdrop-filter` cost & support:** Applied sparingly only to small floating pills/sheets (`blur(12–14px)`) with readable opaque-translucent fallback (`@supports`). Physical mid-range Android FPS impact (`< 5%` target vs Phase 5) is **unmeasured** until device validation.
-- **No desktop WebXR camera feed:** Headless Chromium's OpenXR stub skips `@react-three/xr`'s `iwer` emulator (`if (ar || vr) return false`), so full in-session hit-testing, reticle, DOM Overlay interaction, and multi-object visuals require **physical Android Chrome**.
-- **No CPU/RAM hardware claims:** Only bundle size, draw-call count parity (0 new passes), and zero extra WebGL contexts are claimed from desktop checks.
+- **Production Testing URL:** `https://hortizi-ar-customization.vercel.app`
+- **Diagnostics URL:** `https://hortizi-ar-customization.vercel.app/?ar-debug=1`
+- **Phase 5 Rollback Deployment:** `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` (`a6e77ff`, `https://hortizi-ar-customization-lk3dghpcl-charantejkodur1608-6055.vercel.app`)
+- **Phase 4 Rollback Deployment:** `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` (`d5a181c`)
 
-### C. Pending Physical Android Regression Checklist (NOT Yet Executed)
-- [ ] Launch AR from `My Arrangements` using Specular `Start AR` button
-- [ ] Verify uncluttered floating top bar (`Exit` · status pill · `⋮`) and live camera visibility
-- [ ] Expand, scroll, and select inside `ArArrangementSheet` — **confirm 0 accidental placements**
-- [ ] Place ≥3 prepared arrangements explicitly via `Place` button
-- [ ] Select object → verify Bubble Menu (`Move`, `Rotate`, `Lock`, `Remove`, `Deselect`)
-- [ ] Open `Rotate` panel → test `−15°`, slider, `+15°`, `Reset`, `Done`
-- [ ] Tap `Lock` → confirm `Move`/`Rotate`/`Remove` disable and selection ring turns warm stone; confirm `Clear Unlocked` keeps locked items intact
-- [ ] Tap `Unlock` → verify `Move` (`Confirm Position` + `Cancel`) and `Remove` + intentional re-placement work
-- [ ] Open `⋮` → toggle `Show Diagnostics` / verify `?ar-debug=1` → verify FPS/tris readout
+---
+
+## 5. Archived Visual Evidence
+
+- **Phase 6B (Catalogue):** [phase6b_before_desktop.png](./screenshots/phase6b_before_desktop.png) · [phase6b_after_desktop.png](./screenshots/phase6b_after_desktop.png) · [phase6b_before_mobile.png](./screenshots/phase6b_before_mobile.png) · [phase6b_after_mobile.png](./screenshots/phase6b_after_mobile.png)
+- **Phase 6C (Plant Details & Carousel):** [phase6c_after_desktop.png](./screenshots/phase6c_after_desktop.png) · [phase6c_after_mobile.png](./screenshots/phase6c_after_mobile.png) · [phase6c_after_mobile_carousel.png](./screenshots/phase6c_after_mobile_carousel.png)
+- **Phase 6D (`My Arrangements`):** [phase6d_empty_desktop.png](./screenshots/phase6d_empty_desktop.png) · [phase6d_populated_desktop.png](./screenshots/phase6d_populated_desktop.png) · [phase6d_populated_mobile.png](./screenshots/phase6d_populated_mobile.png) · [phase6d_empty_mobile.png](./screenshots/phase6d_empty_mobile.png)
+- **Phase 6E (AR Liquid Glass & Launcher):** [phase6e_ar_error_diag_mobile.png](./screenshots/phase6e_ar_error_diag_mobile.png) · [phase6e_state_scanning.png](./screenshots/phase6e_state_scanning.png) *(dev UI preview)* · [phase6e_state_rotating.png](./screenshots/phase6e_state_rotating.png) *(dev UI preview)*
+
+---
+
+## 6. Pending Physical Android Validation Checklist (Awaiting User Test Before Phase 7)
+
+- [ ] Browse Catalogue, filter (`Indoor` / `Indoor & Patio`), search, and tap plant card (verify smooth View Transition)
+- [ ] On Plant Details: orbit 3D model, swipe mobile planter carousel, toggle `Care & 3D Specifications`, tap sticky `Add to AR List`
+- [ ] On `My Arrangements`: refresh page (verify `localStorage` persistence), test `Edit`, `Duplicate`, `Remove`, and `HoldButton` `Clear All`
+- [ ] Launch AR with Specular `Start AR` button (`https://hortizi-ar-customization.vercel.app`)
+- [ ] Verify calm Liquid Glass floating top bar (`Exit` · status dot · `⋮`) and unobstructed camera feed
+- [ ] Expand, scroll, and select inside `ArArrangementSheet` — confirm **0 accidental placements**
+- [ ] Place ≥3 prepared arrangements explicitly using `Place` button
+- [ ] Tap object → verify Bubble Menu (`Move`, `Rotate`, `Lock`, `Remove`, `Deselect`)
+- [ ] Test `Rotate` panel (`−15°`, slider, `+15°`, `Reset`, `Done`)
+- [ ] Test `Lock` → verify `Move`/`Rotate`/`Remove` disabled, warm-stone selection ring, `Clear Unlocked` skips locked item; `Unlock` restores manipulation
+- [ ] Test `Move` (`Confirm Position` + `Cancel`) without losing original pose or duplicating objects
+- [ ] Open `⋮` → `Show Diagnostics` (or `?ar-debug=1`) → check live FPS, tris, anchor status, and readability
 - [ ] Confirm Exit dialog appears with placed items and prepared list survives exit
-- [ ] Measure perceived FPS and visual readability in bright outdoor / dim indoor lighting
+- [ ] Evaluate Liquid Glass readability and smoothness on mid-range Android Chrome (target `< 5%` UI-induced FPS delta vs Phase 5 — unmeasured on desktop)

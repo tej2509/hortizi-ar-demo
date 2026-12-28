@@ -1,5 +1,13 @@
 # Progress Report
 
+## Phase 6F — Final Phase 6 QA, Verification & Checkpoint (2026-12-28)
+- Committed Phase 6E checkpoint locally as **`8f5ca35`** (`feat: implement Liquid Glass AR overlay and store-enforced object locking`).
+- Verified **0 new runtime npm deps** vs Phase 5 (`a6e77ff`), **0 new WebGL contexts** (2 `<Canvas>` total), **0 dev-preview bytes** in production `dist/`, `emulate: false` default, capture-phase `beforexrselect` + `data-ar-ui` safeguards, `anchorGenRef`/`poseVersion` cleanup, and `D:/Hortizi/AR demo` unchanged.
+- All automated checks pass: `typecheck` 0, `lint` 0 warnings/errors (70 files), `vitest` **62/62** (11 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `309.63 kB` / `93.70 kB` gzip, **`+8.65 kB` gzip** total across all of Phase 6).
+- Full end-to-end browser smoke test passed (`0` console errors, `0` failed requests, mobile `390×844` zero horizontal overflow).
+- Deploying finalized Phase 6 build to `https://hortizi-ar-customization.vercel.app` (preserving Phase 5 `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` as rollback). **Physical Android testing pending before Phase 7.**
+- Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
+
 ## Phase 6E — Immersive AR Liquid Glass Redesign & Object Locking (2026-12-28)
 - Committed Phase 6D checkpoint locally as **`48c6b7e`** (`feat: redesign arrangement workspace and persist prepared selections`).
 - Implemented **store-enforced object locking** (`locked`, `setObjectLocked`, `toggleObjectLock`, `clearUnlocked`) in `src/store/useArSceneStore.ts` — blocks move, rotate, reset, remove, and bulk-clear at the store layer while keeping locked items selectable for `Unlock`; `clearSession()` always cleans up on exit.
