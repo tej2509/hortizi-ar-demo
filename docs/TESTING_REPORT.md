@@ -1,4 +1,23 @@
-# Testing Report — Phase 4
+# Testing Report — Phase 5 (Revised)
+
+## Phase 5 Automated Checks (2026-12-28)
+| Command | Exit Code | Result |
+| --- | :---: | --- |
+| `npm run typecheck` | `0` | 0 errors |
+| `npm run lint` | `0` | **0 warnings, 0 errors** (53 files, 116 rules) |
+| `npm run test` | `0` | **9 test files, 46/46 tests passed** (898 ms) |
+| `npm run validate:assets` | `0` | 16/16 GLBs parsed (incl. 4 Draco WASM), 6/6 `plant_anchor` OK |
+| `npm run build` | `0` | Built in 1.71 s (`index-*.js`: `270.96 kB` / `85.05 kB` gzip; `ArExperience-*.js`: `128.92 kB` / `36.81 kB` gzip) |
+
+New/updated tests: `tests/unit/preparedStore.test.ts` (4 tests), `tests/unit/arSceneStore.test.ts` (5 tests).
+
+## Phase 5 Browser Flow Verification (`http://127.0.0.1:5176/`)
+- Verified `/`, `/plants/areca_palm`, `/plants/monstera_deliciosa`, and `/ar-list` (planter edit, duplicate, desktop disabled AR launch, remove, double-tap Clear All empty state). **0 console errors, 0 failed network requests.**
+
+## Physical Android Regression Validation
+- **Status: PENDING** (not deployed to Vercel yet; see 11-item regression checklist in [PHASE_5_REPORT.md](./reports/PHASE_5_REPORT.md)).
+
+## Phase 4 Testing History
 
 ## Phase 4 Automated Checks (2026-12-28)
 | Command | Exit Code | Result |

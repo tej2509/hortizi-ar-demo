@@ -57,17 +57,31 @@ New tests verify placing ≥3 independent arrangements with unique IDs, locked m
 
 ---
 
-## 4. Physical Android Validation Checklist (PENDING)
+## 4. Phase 4 Vercel Deployment & Physical Android Validation Checklist (PENDING)
 
-*Deployment Note:* Updated Phase 4 build has **not** been deployed to Vercel yet — awaiting authorization to deploy a Preview build (or update `hortizi-ar-customization`).
+### Deployment Verification (2026-12-28)
+- **Source Commit Deployed:** `d5a181c` (verified clean working tree prior to deploy; live entry `/assets/index-DRipP1u3.js` confirmed `Phase 4 · Multi-Object AR` badge present)
+- **Project:** `charantejkodur1608-6055/hortizi-ar-customization` (independent from `hortizi-ar-demo`)
+- **Current Testing URL:** `https://hortizi-ar-customization.vercel.app`
+- **Diagnostics URL:** `https://hortizi-ar-customization.vercel.app/?ar-debug=1`
+- **Current Deployment ID / URL:** `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` (`https://hortizi-ar-customization-i839muven-charantejkodur1608-6055.vercel.app`)
+- **Preserved Rollback (Phase 3):** `dpl_22mCxaXKFhHnAzsfygfpQhpY8LxJ` (`https://hortizi-ar-customization-d8zp456i3-charantejkodur1608-6055.vercel.app` — `● Ready`)
+- **Emulator Flag:** Disabled by default (`emulate: options.emulate ? 'metaQuest3' : false`); `?ar-debug=1` diagnostics preserved.
+- **Unauthenticated HTTPS Probe (39/39 HTTP 200, 0 failures, 0 redirects):**
+  - `/`, `/?ar-debug=1`, `/ar-spa-route-check` (`text/html; charset=utf-8`, SPA rewrite verified)
+  - `/models/catalog.json` (`application/json`, `26,699 B`, `CORS=*`)
+  - `/draco/gltf/draco_decoder.wasm` (`application/wasm`, `192,420 B`, `CORS=*`), `draco_decoder.js`, `draco_wasm_wrapper.js`
+  - All 16 GLB assets (`model/gltf-binary`, `CORS=*`, exact sizes) and all 16 WebP previews (`image/webp`, `CORS=*`, exact sizes)
 
-- [ ] Launch AR and place **at least 3 independent plant + planter combinations** in one session (use `Pick Plant` to vary species/planters)
-- [ ] Verify existing arrangements stay stationary when placing new ones
-- [ ] Verify **tap-to-select** and **chip-strip selection** highlight only the intended object
-- [ ] Verify **metric 1:1 scale** is preserved (no unintended pinch-to-resize)
-- [ ] Verify **Remove** deletes only the selected object and **Clear all** requires confirmation
-- [ ] Test placing 1 high-poly plant (`China Doll` or `Lobby Shrub-Tree`) and record approximate FPS + `Anchors` status in `Diag`
-- [ ] Verify `Exit AR` and re-launch cleanly resets the transient scene with no crashes
+### Physical Validation Checklist (PENDING)
+- [ ] Improved surface scanning and pulsing reticle stability (`minUpDot = 0.88`, `0.25–8.0 m` filter, `750 ms` freshness guard)
+- [ ] Place **at least 3 different plant–planter combinations** in one AR session (using `Pick Plant`)
+- [ ] Verify independent object selection (tap-to-select & horizontal chip strip)
+- [ ] Verify individual object removal (and `Clear all` confirmation)
+- [ ] Verify existing objects remain stationary when adding new objects
+- [ ] Verify real-world metric `1:1` dimensions are preserved (no arbitrary pinch-to-resize)
+- [ ] Record performance & `Anchors` status with lightweight (`Areca Palm`) vs high-complexity (`China Doll` / `Lobby Shrub-Tree`) models in `Diag`
+- [ ] Verify `Exit AR` and restart cleanly resets the transient scene with no crashes
 
 ---
 

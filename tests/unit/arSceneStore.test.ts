@@ -2,97 +2,193 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   resetArrangementSequenceForTests,
   useArSceneStore,
+  yawRadToDeg,
 } from '../../src/store/useArSceneStore'
+import type { PreparedArrangement } from '../../src/store/usePreparedStore'
 
-describe('useArSceneStore (multi-object AR registry)', () => {
+const sampleSnapshot: PreparedArrangement[] = [
+  { id: 'prep_1', plantId: 'areca_palm', planterId: 'dark_ribbed_ceramic_21' },
+  { id: 'prep_2', plantId: 'monstera_deliciosa', planterId: 'terrazzo_egg_45' },
+  { id: 'prep_3', plantId: 'lucky_bamboo', planterId: 'footed_ceramic_tripod_26' },
+]
+
+describe('useArSceneStore (revised Phase 5 explicit placement)', () => {
   beforeEach(() => {
-    useArSceneStore.getState().clearAll()
+    useArSceneStore.getState().clearSession()
     resetArrangementSequenceForTests()
+    useArSceneStore.getState().initSession(sampleSnapshot)
   })
 
-  it('places three+ independent arrangements with unique IDs and locked metric 1:1 scale', () => {
+  it('never creates an object when selecting or switching prepared arrangements', () => {
     const store = useArSceneStore.getState()
-    const a = store.addArrangement({
-      plantId: 'areca_palm',
-      planterId: 'dark_ribbed_ceramic_21',
-      position: [0, 0, -1.2],
-      quaternion: [0, 0, 0, 1],
-    })
-    const b = store.addArrangement({
-      plantId: 'china_doll',
-      planterId: 'harlequin_ceramic_40',
-      position: [0.8, 0, -1.4],
-      quaternion: [0, 0.3, 0, 0.95],
-    })
-    const c = store.addArrangement({
-      plantId: 'lobby_shrub',
-      planterId: 'espresso_square_60',
-      position: [-0.9, 0, -1.6],
-      quaternion: [0, -0.2, 0, 0.98],
-    })
-
-    const state = useArSceneStore.getState()
-    expect(state.items).toHaveLength(3)
-    expect(new Set([a.id, b.id, c.id]).size).toBe(3)
-    expect(state.items.every((i) => i.scale === 1)).toBe(true)
-
-    // Existing poses remain completely unchanged after subsequent placements
-    expect(state.items[0].position).toEqual([0, 0, -1.2])
-    expect(state.items[1].position).toEqual([0.8, 0, -1.4])
-    expect(state.items[2].position).toEqual([-0.9, 0, -1.6])
-    expect(state.selectedId).toBe(c.id)
+    store.selectPrepared('prep_2')
+    store.selectPrepared('prep_3')
+    store.selectPrepared('prep_1')
+    store.setHitAvailability(true)
+    expect(useArSceneStore.getState().items).toHaveLength(0)
+    expect(useArSceneStore.getState().interactionMode).toBe('PLACE_READY')
   })
 
-  it('supports independent selection, deselection, anchor status updates, and removal', () => {
+  it('enforces explicit fresh-pose placement, debounce, and 1:1 duplicate prevention', () => {
     const store = useArSceneStore.getState()
-    const first = store.addArrangement({
-      plantId: 'areca_palm',
-      planterId: 'dark_ribbed_ceramic_21',
+    store.setHitAvailability(true)
+
+    // Stale hit rejected
+    const stale = store.authorizeAndPlace({
       position: [0, 0, -1],
-      quaternion: [0, 0, 0, 1],
+      yawRad: 0,
+      hitTimestampMs: 100,
+      nowMs: 2000,
     })
-    const second = store.addArrangement({
-      plantId: 'lucky_bamboo',
-      planterId: 'footed_ceramic_tripod_26',
-      position: [0.6, 0, -1],
-      quaternion: [0, 0, 0, 1],
+    expect(stale).toBeNull()
+
+    // Valid explicit placement succeeds
+    const first = store.authorizeAndPlace({
+      position: [0.2, 0, -1.2],
+      yawRad: 0.4,
+      hitTimestampMs: 1950,
+      nowMs: 2000,
     })
+    expect(first).not.toBeNull()
+    expect(first!.scale).toBe(1)
+    expect(first!.preparedId).toBe('prep_1')
 
-    store.setAnchorStatus(first.id, 'anchored')
-    store.setAnchorStatus(second.id, 'world_fallback')
-    store.selectArrangement(first.id)
+    // Rapid duplicate tap blocked
+    const dup1 = store.authorizeAndPlace({
+      position: [0.2, 0, -1.2],
+      yawRad: 0.4,
+      hitTimestampMs: 2050,
+      nowMs: 2100,
+    })
+    expect(dup1).toBeNull()
 
-    let state = useArSceneStore.getState()
-    expect(state.selectedId).toBe(first.id)
-    expect(state.items.find((i) => i.id === first.id)?.anchorStatus).toBe('anchored')
-    expect(state.items.find((i) => i.id === second.id)?.anchorStatus).toBe('world_fallback')
-
-    // Invalid selection ID clears safely
-    store.selectArrangement('missing_id')
-    expect(useArSceneStore.getState().selectedId).toBeNull()
-
-    // Removing first leaves second completely intact
-    store.removeArrangement(first.id)
-    state = useArSceneStore.getState()
-    expect(state.items).toHaveLength(1)
-    expect(state.items[0].id).toBe(second.id)
-    expect(state.items[0].position).toEqual([0.6, 0, -1])
+    // Even after debounce expires, same preparedId cannot be placed twice
+    store.selectPrepared('prep_1')
+    expect(useArSceneStore.getState().interactionMode).toBe('SELECTED')
+    const dup2 = store.authorizeAndPlace({
+      position: [1, 0, -1.2],
+      yawRad: 0,
+      hitTimestampMs: 3000,
+      nowMs: 3050,
+    })
+    expect(dup2).toBeNull()
+    expect(useArSceneStore.getState().items).toHaveLength(1)
   })
 
-  it('clears all arrangements and resets mode to scan_place', () => {
+  it('places all three prepared arrangements independently without disturbing earlier ones', () => {
     const store = useArSceneStore.getState()
-    store.addArrangement({
-      plantId: 'monstera_deliciosa',
-      planterId: 'terrazzo_egg_45',
-      position: [0, 0, -1.5],
-      quaternion: [0, 0, 0, 1],
-    })
-    store.setInteractionMode('select')
-    store.clearAll()
+    store.setHitAvailability(true)
+    const a = store.authorizeAndPlace({
+      position: [0, 0, -1.2],
+      yawRad: 0,
+      hitTimestampMs: 1000,
+      nowMs: 1050,
+    })!
 
-    const state = useArSceneStore.getState()
-    expect(state.items).toHaveLength(0)
-    expect(state.selectedId).toBeNull()
-    expect(state.interactionMode).toBe('scan_place')
+    store.selectPrepared('prep_2')
+    store.setHitAvailability(true)
+    const b = store.authorizeAndPlace({
+      position: [0.8, 0, -1.4],
+      yawRad: 0.3,
+      hitTimestampMs: 2000,
+      nowMs: 2050,
+    })!
+
+    store.selectPrepared('prep_3')
+    store.setHitAvailability(true)
+    const c = store.authorizeAndPlace({
+      position: [-0.7, 0, -1.5],
+      yawRad: -0.2,
+      hitTimestampMs: 3000,
+      nowMs: 3050,
+    })!
+
+    const items = useArSceneStore.getState().items
+    expect(items).toHaveLength(3)
+    expect(new Set([a.id, b.id, c.id]).size).toBe(3)
+    expect(items[0].position).toEqual([0, 0, -1.2])
+    expect(items[1].position).toEqual([0.8, 0, -1.4])
+    expect(items[2].position).toEqual([-0.7, 0, -1.5])
+    expect(items.every((i) => i.scale === 1)).toBe(true)
+  })
+
+  it('supports reposition cancel & confirm preserving id, rotation, scale, and unrelated items', () => {
+    const store = useArSceneStore.getState()
+    store.setHitAvailability(true)
+    const a = store.authorizeAndPlace({
+      position: [0, 0, -1.2],
+      yawRad: 0.5,
+      hitTimestampMs: 1000,
+      nowMs: 1050,
+    })!
+
+    store.selectPrepared('prep_2')
+    store.setHitAvailability(true)
+    const b = store.authorizeAndPlace({
+      position: [1, 0, -1.5],
+      yawRad: 0,
+      hitTimestampMs: 2000,
+      nowMs: 2050,
+    })!
+
+    // Start reposition on A, then cancel -> position untouched
+    expect(store.startReposition(a.id)).toBe(true)
+    expect(useArSceneStore.getState().interactionMode).toBe('REPOSITIONING')
+    store.cancelReposition()
+    expect(useArSceneStore.getState().items.find((i) => i.id === a.id)?.position).toEqual([0, 0, -1.2])
+    expect(useArSceneStore.getState().interactionMode).toBe('SELECTED')
+
+    // Start reposition on A, confirm new position -> updates only position & poseVersion
+    store.startReposition(a.id)
+    expect(
+      store.confirmReposition({
+        id: a.id,
+        position: [-0.5, 0, -2.1],
+        hitTimestampMs: 3000,
+        nowMs: 3050,
+      }),
+    ).toBe(true)
+
+    const items = useArSceneStore.getState().items
+    expect(items).toHaveLength(2)
+    const aAfter = items.find((i) => i.id === a.id)!
+    expect(aAfter.position).toEqual([-0.5, 0, -2.1])
+    expect(aAfter.yawRad).toBeCloseTo(0.5, 5)
+    expect(aAfter.scale).toBe(1)
+    expect(aAfter.poseVersion).toBe(2)
+    // Unrelated B untouched
+    expect(items.find((i) => i.id === b.id)?.position).toEqual([1, 0, -1.5])
+    expect(items.find((i) => i.id === b.id)?.poseVersion).toBe(1)
+  })
+
+  it('rotates only the selected object around world Y while preserving position and scale', () => {
+    const store = useArSceneStore.getState()
+    store.setHitAvailability(true)
+    const a = store.authorizeAndPlace({
+      position: [0, 0, -1],
+      yawRad: 0,
+      hitTimestampMs: 1000,
+      nowMs: 1050,
+    })!
+
+    store.selectPrepared('prep_2')
+    store.setHitAvailability(true)
+    const b = store.authorizeAndPlace({
+      position: [1, 0, -1],
+      yawRad: 0,
+      hitTimestampMs: 2000,
+      nowMs: 2050,
+    })!
+
+    store.rotateObjectByDeg(a.id, 15)
+    store.rotateObjectByDeg(a.id, 15)
+    expect(yawRadToDeg(useArSceneStore.getState().items.find((i) => i.id === a.id)!.yawRad)).toBe(30)
+    expect(useArSceneStore.getState().items.find((i) => i.id === a.id)!.position).toEqual([0, 0, -1])
+    expect(useArSceneStore.getState().items.find((i) => i.id === a.id)!.scale).toBe(1)
+    // Unrelated B untouched
+    expect(yawRadToDeg(useArSceneStore.getState().items.find((i) => i.id === b.id)!.yawRad)).toBe(0)
+
+    store.resetObjectRotation(a.id)
+    expect(yawRadToDeg(useArSceneStore.getState().items.find((i) => i.id === a.id)!.yawRad)).toBe(0)
   })
 })

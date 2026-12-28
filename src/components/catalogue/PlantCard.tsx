@@ -1,24 +1,42 @@
-import { formatMegabytes } from '../../assets/catalog'
 import type { PlantAsset } from '../../types/catalog'
-import { StatusBadge } from '../ui/StatusBadge'
+import { buildRouteHref } from '../../utils/routing'
 
 interface PlantCardProps {
   plant: PlantAsset
-  selected: boolean
-  onSelect: (plantId: string) => void
+  onOpen: (plantId: string) => void
 }
 
-export function PlantCard({ plant, selected, onSelect }: PlantCardProps) {
+/**
+ * Restored Hortizi catalogue card matching the baseline AR demo design language.
+ * Navigates to the dedicated /plants/:plantId details page.
+ */
+export function PlantCard({ plant, onOpen }: PlantCardProps) {
+  const href = buildRouteHref(
+    { view: 'detail', plantId: plant.id, planterId: plant.defaultPlanterId },
+    typeof window !== 'undefined' ? window.location.search : '',
+  )
+
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    event.preventDefault()
+    onOpen(plant.id)
+  }
+
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(plant.id)}
-      aria-pressed={selected}
-      className={`group flex flex-col overflow-hidden rounded-[var(--radius-md)] border text-left transition ${
-        selected
-          ? 'border-[var(--border-strong)] bg-white ring-2 ring-[var(--accent)]/15 shadow-[var(--shadow-md)]'
-          : 'border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] hover:border-[var(--border-strong)]'
-      }`}
+    <a
+      href={href}
+      onClick={handleClick}
+      aria-label={`${plant.name}, ${plant.dimensionsM.aboveSoilHeightM.toFixed(2)} meters tall. View 3D model and compatible planters.`}
+      className="group flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-left no-underline shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]"
     >
       <div className="aspect-square w-full overflow-hidden bg-[var(--surface-thumb)]">
         <img
@@ -26,30 +44,24 @@ export function PlantCard({ plant, selected, onSelect }: PlantCardProps) {
           alt={plant.name}
           width={256}
           height={256}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold text-[var(--text-strong)]">{plant.name}</h3>
-            <p className="truncate text-[11px] text-[var(--earth)]">{plant.scientificName}</p>
-          </div>
-          <span className="shrink-0 text-xs font-semibold text-[var(--text-strong)]">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="truncate text-sm font-bold tracking-tight text-[var(--text-strong)]">
+            {plant.name}
+          </h2>
+          <span className="shrink-0 text-xs font-semibold text-[var(--earth)] whitespace-nowrap">
             {plant.dimensionsM.aboveSoilHeightM.toFixed(2)} m
           </span>
         </div>
-
-        <div className="mt-auto flex flex-wrap gap-1.5">
-          <StatusBadge>{formatMegabytes(plant.metrics.sizeBytes)}</StatusBadge>
-          <StatusBadge tone={plant.metrics.renderedTris > 100000 ? 'warning' : 'neutral'}>
-            {(plant.metrics.renderedTris / 1000).toFixed(1)}k tris
-          </StatusBadge>
-          {plant.requiresDraco && <StatusBadge tone="accent">Draco</StatusBadge>}
-        </div>
+        <p className="line-clamp-3 text-xs leading-relaxed text-[var(--text)]">
+          {plant.description}
+        </p>
       </div>
-    </button>
+    </a>
   )
 }

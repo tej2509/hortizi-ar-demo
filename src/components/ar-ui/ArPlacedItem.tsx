@@ -1,6 +1,6 @@
 import { useRequestXRAnchor, useXR, XRSpace } from '@react-three/xr'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Quaternion, Vector3 } from 'three'
+import { Euler, Quaternion, Vector3 } from 'three'
 import { ArContactShadowDisc } from '../../ar/rendering'
 import { sharedAssetManager, type AssetHandle } from '../../assets/assetManager'
 import {
@@ -16,6 +16,8 @@ interface ArPlacedItemProps {
   plant: PlantAsset
   planter: PlanterAsset
   isSelected: boolean
+  isRepositioning: boolean
+  canSelect: boolean
   onSelect: (id: string) => void
   onAnchorStatus: (id: string, status: ArAnchorStatus) => void
   onMetrics: (id: string, triangles: number) => void
@@ -23,15 +25,18 @@ interface ArPlacedItemProps {
 
 /**
  * Renders one independent placed plant+planter combination inside the active AR session.
- * - Acquires & releases its own AssetHandle pair (geometries/textures stay shared via AssetManager).
- * - Preserves exact metric 1:1 scale (no arbitrary pinch-to-resize in standard AR mode).
- * - Attaches an optional in-session XRAnchor with safe cleanup & async race protection.
+ * - Fixed real-world metric scale (1:1).
+ * - World-up Y rotation applied cleanly around the rig root (preserves plant_anchor alignment).
+ * - Anchor refreshes cleanly whenever `item.poseVersion` changes (after confirmed reposition)
+ *   with async generation guards so stale anchors are immediately deleted and never leak.
  */
 export function ArPlacedItem({
   item,
   plant,
   planter,
   isSelected,
+  isRepositioning,
+  canSelect,
   onSelect,
   onAnchorStatus,
   onMetrics,
@@ -42,23 +47,15 @@ export function ArPlacedItem({
 
   const [isReady, setIsReady] = useState(false)
   const [anchor, setAnchor] = useState<XRAnchor | null>(null)
-  const anchorAttemptedRef = useRef(false)
   const anchorRef = useRef<XRAnchor | null>(null)
+  const anchorGenRef = useRef(0)
 
   const positionVec = useMemo(
     () => new Vector3(item.position[0], item.position[1], item.position[2]),
     [item.position],
   )
-  const quaternionObj = useMemo(
-    () =>
-      new Quaternion(
-        item.quaternion[0],
-        item.quaternion[1],
-        item.quaternion[2],
-        item.quaternion[3],
-      ),
-    [item.quaternion],
-  )
+  const identityQuat = useMemo(() => new Quaternion(), [])
+  const yawEuler = useMemo(() => new Euler(0, item.yawRad, 0), [item.yawRad])
 
   // Load and compose plant + planter into this item's independent ArrangementRig
   useEffect(() => {
@@ -84,9 +81,7 @@ export function ArPlacedItem({
         setIsReady(true)
       })
       .catch(() => {
-        if (!cancelled) {
-          setIsReady(false)
-        }
+        if (!cancelled) setIsReady(false)
       })
 
     return () => {
@@ -98,34 +93,56 @@ export function ArPlacedItem({
     }
   }, [item.id, plant, planter, rig, onMetrics])
 
-  // Request one optional in-session XRAnchor per placed arrangement (non-blocking)
+  // Create or replace the optional in-session XRAnchor whenever poseVersion changes
   useEffect(() => {
-    if (anchorAttemptedRef.current || !session) return
-    anchorAttemptedRef.current = true
+    if (!session) return
+    const myGen = ++anchorGenRef.current
     let cancelled = false
+
+    // Delete any obsolete anchor before creating a replacement
+    const prevAnchor = anchorRef.current
+    anchorRef.current = null
+    if (prevAnchor) {
+      try {
+        prevAnchor.delete()
+      } catch {
+        // Already invalidated by session
+      }
+    }
 
     const enabledFeatures = session.enabledFeatures
     const supportsAnchors = enabledFeatures ? enabledFeatures.includes('anchors') : true
     if (!supportsAnchors) {
-      onAnchorStatus(item.id, 'world_fallback')
-      return
+      queueMicrotask(() => {
+        if (!cancelled && anchorGenRef.current === myGen) {
+          setAnchor(null)
+          onAnchorStatus(item.id, 'world_fallback')
+        }
+      })
+      return () => {
+        cancelled = true
+      }
     }
 
     requestAnchor({
       relativeTo: 'world',
       worldPosition: positionVec.clone(),
-      worldQuaternion: quaternionObj.clone(),
+      worldQuaternion: identityQuat.clone(),
     })
       .then((created) => {
         if (!created) {
-          if (!cancelled) onAnchorStatus(item.id, 'world_fallback')
+          if (!cancelled && anchorGenRef.current === myGen) {
+            setAnchor(null)
+            onAnchorStatus(item.id, 'world_fallback')
+          }
           return
         }
-        if (cancelled) {
+        // Discard stale anchor if item was repositioned or removed while awaiting
+        if (cancelled || anchorGenRef.current !== myGen) {
           try {
             created.delete()
           } catch {
-            // Session already ended
+            // Session ended
           }
           return
         }
@@ -134,19 +151,26 @@ export function ArPlacedItem({
         onAnchorStatus(item.id, 'anchored')
       })
       .catch(() => {
-        if (!cancelled) onAnchorStatus(item.id, 'world_fallback')
+        if (!cancelled && anchorGenRef.current === myGen) {
+          setAnchor(null)
+          onAnchorStatus(item.id, 'world_fallback')
+        }
       })
 
     return () => {
       cancelled = true
-      try {
-        anchorRef.current?.delete()
-      } catch {
-        // Anchor may already be invalidated
-      }
+      anchorGenRef.current += 1
+      const current = anchorRef.current
       anchorRef.current = null
+      if (current) {
+        try {
+          current.delete()
+        } catch {
+          // Anchor may already be invalidated
+        }
+      }
     }
-  }, [item.id, session, requestAnchor, positionVec, quaternionObj, onAnchorStatus])
+  }, [item.id, item.poseVersion, session, requestAnchor, positionVec, identityQuat, onAnchorStatus])
 
   if (!isReady) return null
 
@@ -156,7 +180,9 @@ export function ArPlacedItem({
 
   const content = (
     <group
+      rotation={yawEuler}
       onClick={(e) => {
+        if (!canSelect) return
         e.stopPropagation()
         onSelect(item.id)
       }}
@@ -164,12 +190,17 @@ export function ArPlacedItem({
       <primitive object={rig.arrangementGroup} />
       <ArContactShadowDisc radiusM={shadowRadius} />
 
-      {/* Clear selection highlight ring beneath selected arrangement */}
+      {/* Selection / reposition indicator ring beneath the object */}
       {isSelected && (
         <group name="SelectionHighlightRing">
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
             <ringGeometry args={[ringInner, ringOuter, 48]} />
-            <meshBasicMaterial color="#2f7d57" transparent opacity={0.95} depthWrite={false} />
+            <meshBasicMaterial
+              color={isRepositioning ? '#d98a1c' : '#2f7d57'}
+              transparent
+              opacity={0.95}
+              depthWrite={false}
+            />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.007, 0]}>
             <ringGeometry args={[ringOuter, ringOuter + 0.012, 48]} />
@@ -184,9 +215,5 @@ export function ArPlacedItem({
     return <XRSpace space={anchor.anchorSpace}>{content}</XRSpace>
   }
 
-  return (
-    <group position={positionVec} quaternion={quaternionObj}>
-      {content}
-    </group>
-  )
+  return <group position={positionVec}>{content}</group>
 }

@@ -30,6 +30,6 @@ VITE_ALLOWED_HOSTS=your-tunnel.example.com
 - `src/assets/gltfLoader.ts` — `GLTFLoader` + self-hosted `DRACOLoader` factory.
 - `scripts/validate-assets.mjs` — Headless GLB + Draco WASM + anchor validator.
 
-## Ready for Phase 4 Physical Validation
-Local commits: `8c17fe1` (Phase 1), `cc6eb9b` (Phase 2), `27be94f` (Phase 3), `37d2b86` (Phase 3 hardening/diagnostics), plus Phase 4 commit.
-Phase 4 multi-object AR is implemented and automated-verified (**40/40 tests**, `0` lint warnings). Await authorization to deploy the updated Phase 4 build to Vercel (`hortizi-ar-customization`) for physical Android validation of ≥3 simultaneous placements. See `docs/reports/PHASE_4_REPORT.md` and `docs/DEFERRED_RESEARCH.md`.
+## Ready for Revised Phase 5 Deployment Approval & Physical Regression Test
+Local commits: `8c17fe1` (Phase 1), `cc6eb9b` (Phase 2), `27be94f` (Phase 3), `37d2b86` (Phase 3 hardening), `d5a181c` (Phase 4 — currently live on Vercel), plus Phase 5 commit.
+Revised Phase 5 is **implemented and automated/browser verified (46/46 tests, 0 lint warnings)**, NOT yet deployed to Vercel. Await explicit approval before deploying and running the physical Android accidental-placement regression checklist in `docs/reports/PHASE_5_REPORT.md`.

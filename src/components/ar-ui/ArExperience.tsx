@@ -11,7 +11,8 @@ import {
   type ArSessionState,
   type XrSupportStatus,
 } from '../../ar/session'
-import type { AssetCatalog, PlantAsset, PlanterAsset } from '../../types/catalog'
+import type { PreparedArrangement } from '../../store/usePreparedStore'
+import type { AssetCatalog } from '../../types/catalog'
 import { StatusBadge } from '../ui/StatusBadge'
 import { ArDiagnosticsPanel } from './ArDiagnosticsPanel'
 import { ArSessionScene } from './ArSessionScene'
@@ -25,8 +26,7 @@ function XrReadySignal({ onReady }: { onReady: () => void }) {
 
 interface ArExperienceProps {
   catalog: AssetCatalog
-  plant: PlantAsset
-  planter: PlanterAsset
+  preparedSnapshot: PreparedArrangement[]
   support: XrSupportStatus
   onClose: () => void
 }
@@ -41,7 +41,7 @@ function shouldEnableDebugPanel(): boolean {
   return new URLSearchParams(window.location.search).get('ar-debug') === '1'
 }
 
-export function ArExperience({ catalog, plant, planter, support, onClose }: ArExperienceProps) {
+export function ArExperience({ catalog, preparedSnapshot, support, onClose }: ArExperienceProps) {
   const supported = support.supported
   const emulate = useMemo(() => shouldEnableDevEmulator(), [])
   const debugEnabled = useMemo(() => shouldEnableDebugPanel(), [])
@@ -60,9 +60,7 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
     setSessionState((prev) => transitionArState(prev, event, { hasPlacedObject }))
   }, [])
 
-  // Subscribe to session lifecycle & OS/browser-initiated exit.
-  // Note: avoid calling store.destroy() in effect cleanup so React 19 StrictMode
-  // dev remounts do not permanently break the memoized XRStore.
+  // Avoid calling store.destroy() in cleanup so React 19 StrictMode remounts do not break XRStore.
   useEffect(() => {
     const unsubscribeEnd = store.onSessionEnd(() => {
       endingRef.current = false
@@ -82,7 +80,7 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
   }, [store, supported, emulate])
 
   const handleEnterAr = async () => {
-    if (!canRequestArSession(sessionState) || !isXrReady) return
+    if (!canRequestArSession(sessionState) || !isXrReady || preparedSnapshot.length === 0) return
     setErrorDetail(null)
     dispatchState({ type: 'REQUEST_START' }, false)
 
@@ -121,9 +119,8 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[var(--bg)]">
-      {/* Pre-session / fallback launcher header */}
       {!isActiveSession && (
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between p-5">
+        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between overflow-y-auto p-5">
           <div>
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
               <div className="flex items-center gap-2">
@@ -136,35 +133,57 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
                 onClick={onClose}
                 className="min-h-[40px] rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[var(--text-strong)] hover:border-[var(--border-strong)]"
               >
-                Back to 3D Studio
+                Back to AR List
               </button>
             </div>
 
-            <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]">
-              <div className="flex items-center gap-3">
-                <img
-                  src={plant.thumbnailUrl}
-                  alt={plant.name}
-                  className="h-16 w-16 rounded-xl border border-[var(--border)] object-cover"
-                />
-                <div className="min-w-0">
-                  <h1 className="text-lg font-bold text-[var(--text-strong)]">{plant.name}</h1>
-                  <p className="text-xs text-[var(--earth)]">
-                    Paired with {planter.shortName} ({planter.sizeLabel})
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    <StatusBadge tone="accent">Multi-Object AR</StatusBadge>
-                    <StatusBadge>Real-World 1:1 Scale</StatusBadge>
-                    <StatusBadge>{getArStatusLabel(sessionState)}</StatusBadge>
-                  </div>
-                </div>
+            <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-bold text-[var(--text-strong)]">
+                  Ready to Place {preparedSnapshot.length} Arrangement
+                  {preparedSnapshot.length === 1 ? '' : 's'}
+                </h1>
+                <StatusBadge tone="accent">1:1 Metric Scale</StatusBadge>
               </div>
+              <p className="mt-1 text-xs text-[var(--text)]">
+                {getArStatusLabel(sessionState)} · Placement happens only when you tap{' '}
+                <strong>Place</strong>.
+              </p>
 
-              <ul className="mt-5 space-y-1.5 text-xs leading-relaxed text-[var(--text)]">
-                <li>1. Tap <strong>Start AR Session</strong> and allow camera permission.</li>
-                <li>2. Move your phone slowly toward a well-lit <strong>floor</strong> surface (avoid tables/counters).</li>
-                <li>3. When the pulsing reticle appears, tap <strong>Place</strong> to add your first plant.</li>
-                <li>4. Tap <strong>Pick Plant</strong> to add more combinations, or tap any plant/chip to select or remove it. Real-world metric scale is locked (no arbitrary pinch-to-resize).</li>
+              <ul className="mt-4 space-y-2">
+                {preparedSnapshot.map((prep, idx) => {
+                  const pMeta = catalog.plants.find((p) => p.id === prep.plantId)
+                  const plMeta = catalog.planters.find((pl) => pl.id === prep.planterId)
+                  return (
+                    <li
+                      key={prep.id}
+                      className="flex items-center gap-2.5 rounded-xl bg-[var(--surface-muted)] p-2"
+                    >
+                      {pMeta && (
+                        <img
+                          src={pMeta.thumbnailUrl}
+                          alt={pMeta.name}
+                          className="h-10 w-10 rounded-lg object-cover"
+                        />
+                      )}
+                      <div className="min-w-0 text-xs">
+                        <p className="truncate font-bold text-[var(--text-strong)]">
+                          #{idx + 1} {pMeta?.name ?? prep.plantId}
+                        </p>
+                        <p className="truncate text-[var(--earth)]">
+                          {plMeta?.shortName ?? prep.planterId}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              <ul className="mt-4 space-y-1 text-xs leading-relaxed text-[var(--text)]">
+                <li>1. Tap <strong>Start AR Session</strong> and allow camera access.</li>
+                <li>2. Select a prepared plant in the bottom strip — swiping never places it.</li>
+                <li>3. Scan a well-lit <strong>floor</strong> until the reticle appears, then tap <strong>Place</strong>.</li>
+                <li>4. Tap any placed plant to <strong>Rotate</strong> (−15°/+15°), <strong>Reposition</strong>, or <strong>Remove</strong>.</li>
               </ul>
 
               <div className="mt-4">
@@ -199,7 +218,7 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
               <div className="mt-5 flex flex-wrap gap-2.5">
                 <button
                   type="button"
-                  disabled={!canRequestArSession(sessionState) || !isXrReady}
+                  disabled={!canRequestArSession(sessionState) || !isXrReady || preparedSnapshot.length === 0}
                   onClick={() => void handleEnterAr()}
                   className="min-h-[48px] flex-1 rounded-xl bg-[var(--accent)] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-55"
                 >
@@ -222,7 +241,7 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
             </div>
           </div>
 
-          <p className="text-center text-[11px] text-[var(--earth)]">
+          <p className="mt-4 text-center text-[11px] text-[var(--earth)]">
             Uses WebXR Device API directly (no Google Scene Viewer / Model Viewer). Requires Chrome
             on an ARCore-compatible Android device over HTTPS.
           </p>
@@ -247,8 +266,7 @@ export function ArExperience({ catalog, plant, planter, support, onClose }: ArEx
             {isActiveSession && (
               <ArSessionScene
                 catalog={catalog}
-                initialPlantId={plant.id}
-                initialPlanterId={planter.id}
+                preparedSnapshot={preparedSnapshot}
                 support={support}
                 sessionState={sessionState}
                 debugEnabled={debugEnabled || showLauncherDiag}

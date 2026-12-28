@@ -1,5 +1,14 @@
 # Progress Report
 
+## Phase 5 (Revised) — Catalogue, Pre-AR Builder, Placement Fix, Reposition & Rotation (2026-12-28)
+- Diagnosed root cause of Phase 4 physical Android accidental placement bug: global `session.addEventListener('select')` + missing `event.preventDefault()` on `beforexrselect` + lack of explicit button-only guard.
+- Removed global `select` listener & in-session full catalogue (`Pick Plant` drawer); enforced capture-phase `preventDefault()` + `stopPropagation()` on `[data-ar-ui]`; centralized placement in `authorizeAndPlace()` (explicit button only, `750 ms` freshness, `350 ms` debounce, strict 1:1 `preparedId` uniqueness).
+- Restored original Hortizi navigation: `/` (`CataloguePage`) → `/plants/:id` (`PlantDetailPage` with 3D R3F preview + `Add to AR List`) → `/ar-list` (`ArrangementBuilderPage` — non-e-commerce selection list via `usePreparedStore`) → compact prepared-only WebXR AR session.
+- Added safe **`Reposition` → `Confirm Position` / `Cancel`** with `poseVersion`-driven anchor replacement & async deletion guards, explicit **`−15°` / `+15°` / slider / `0°`** Y-axis rotation, and temporary-arrangement exit confirmation.
+- All automated checks pass: `typecheck` 0, `lint` 0 warnings/errors (53 files), `vitest` **46/46**, `validate:assets` 16/16, `build` 0. Browser flow verified at `127.0.0.1:5176` (`0` console errors, `0` failed requests).
+- **Not deployed yet** — awaiting user approval before updating Vercel and running physical Android regression tests.
+- Full details: [docs/reports/PHASE_5_REPORT.md](./reports/PHASE_5_REPORT.md).
+
 ## Phase 4 — Multiple Independent Plant and Planter Placements (2026-12-28)
 - Phase 3 physically confirmed working on Android by user via `https://hortizi-ar-customization.vercel.app`; hardening/diagnostics committed locally as `37d2b86`.
 - Recorded deferred CV/SLAM research in [docs/DEFERRED_RESEARCH.md](./DEFERRED_RESEARCH.md).

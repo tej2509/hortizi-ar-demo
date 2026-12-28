@@ -30,6 +30,12 @@ Hortizi AR Customization
     └── models/               # Standalone plants/, planters/, previews/, catalog.json (v2.0.0)
 ```
 
+## Revised Navigation & AR Workflow (Phase 5)
+- `/` (`CataloguePage`): Zero-Three.js plant catalogue restoring baseline Hortizi UX.
+- `/plants/:plantId?planter=<id>` (`PlantDetailPage`): Lazy R3F 3D studio preview, compatible planter picker, `Add to AR List` (`usePreparedStore`).
+- `/ar-list` (`ArrangementBuilderPage`): Non-e-commerce pre-AR selection list (edit planters, duplicate, remove, clear, launch WebXR AR with immutable snapshot).
+- **In-Session AR (`ArSessionScene` + `useArSceneStore`):** Prepared-only compact selector (NO full catalogue in AR), explicit button-only placement (`authorizeAndPlace`, zero global `select` listeners, capture-phase `beforexrselect` `preventDefault()`), `SCANNING / PLACE_READY / SELECTED / REPOSITIONING` modes, safe reposition (`Confirm Position` / `Cancel`) with `poseVersion` anchor refresh, Y-axis rotation (`−15°/+15°/slider/0°`), and locked metric `1:1` scale.
+
 ## Key Architectural Decisions
 - **Single Source of Truth:** `public/models/catalog.json` (schema v2.0.0) with `snake_case` IDs and GLB-header-verified dimensions.
 - **No Pre-Baked Combos:** Standalone assets (15.91 MB total) replace 60.54 MB of static combos, enabling dynamic plant/planter swaps inside active sessions.

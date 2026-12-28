@@ -1,7 +1,17 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { detectImmersiveArSupport, type XrSupportStatus } from './ar/session/xrSupport'
 import { loadCatalog } from './assets/catalog'
-import { HomePage } from './pages/HomePage'
+import { HortiziHeader } from './components/ui/HortiziHeader'
+import { ArrangementBuilderPage } from './pages/ArrangementBuilderPage'
+import { CataloguePage } from './pages/CataloguePage'
+import { PlantDetailPage } from './pages/PlantDetailPage'
 import { useAppStore } from './store/useAppStore'
+import { usePreparedStore } from './store/usePreparedStore'
+import { buildRouteHref, parseAppRoute, type AppRoute } from './utils/routing'
+
+const LazyArExperience = lazy(() =>
+  import('./components/ar-ui/ArExperience').then((m) => ({ default: m.ArExperience })),
+)
 
 export default function App() {
   const catalog = useAppStore((s) => s.catalog)
@@ -11,12 +21,36 @@ export default function App() {
   const setCatalogError = useAppStore((s) => s.setCatalogError)
   const setLoadingCatalog = useAppStore((s) => s.setLoadingCatalog)
 
+  const preparedArrangements = usePreparedStore((s) => s.arrangements)
+
+  const [route, setRoute] = useState<AppRoute>({ view: 'catalogue' })
+  const [arOpen, setArOpen] = useState(false)
+  const [arSnapshot, setArSnapshot] = useState(preparedArrangements)
+  const [arSupport, setArSupport] = useState<XrSupportStatus>({
+    supported: false,
+    code: 'checking',
+    isSecureContext: typeof window !== 'undefined' ? Boolean(window.isSecureContext) : false,
+    hasWebXr: typeof navigator !== 'undefined' && Boolean(navigator.xr),
+    message: 'Checking WebXR AR support…',
+  })
+
+  const emulateEnabled = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('xr-emulate') === '1',
+    [],
+  )
+
   useEffect(() => {
     let active = true
     setLoadingCatalog(true)
     loadCatalog()
       .then((data) => {
-        if (active) setCatalog(data)
+        if (!active) return
+        setCatalog(data)
+        if (typeof window !== 'undefined') {
+          setRoute(parseAppRoute(window.location.pathname, window.location.search, data))
+        }
       })
       .catch((err: unknown) => {
         if (active) {
@@ -27,6 +61,42 @@ export default function App() {
       active = false
     }
   }, [setCatalog, setCatalogError, setLoadingCatalog])
+
+  useEffect(() => {
+    let active = true
+    detectImmersiveArSupport().then((status) => {
+      if (active) setArSupport(status)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Handle browser back/forward navigation cleanly while preserving prepared arrangements
+  useEffect(() => {
+    if (!catalog || typeof window === 'undefined') return
+    const handlePopState = () => {
+      setRoute(parseAppRoute(window.location.pathname, window.location.search, catalog))
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [catalog])
+
+  const navigate = useCallback((nextRoute: AppRoute, options?: { replace?: boolean }) => {
+    setRoute(nextRoute)
+    if (typeof window !== 'undefined') {
+      const href = buildRouteHref(nextRoute, window.location.search)
+      if (options?.replace) window.history.replaceState(null, '', href)
+      else window.history.pushState(null, '', href)
+      if (!options?.replace) window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }, [])
+
+  const handleLaunchAr = useCallback(() => {
+    // Capture an immutable snapshot of prepared arrangements for this AR session
+    setArSnapshot(usePreparedStore.getState().arrangements.map((a) => ({ ...a })))
+    setArOpen(true)
+  }, [])
 
   if (catalogError) {
     return (
@@ -45,5 +115,65 @@ export default function App() {
     )
   }
 
-  return <HomePage />
+  const activePlant =
+    route.view === 'detail'
+      ? (catalog.plants.find((p) => p.id === route.plantId) ?? null)
+      : null
+
+  return (
+    <div className="mx-auto w-full max-w-[1380px] px-4 py-4 pb-12 sm:px-6">
+      <HortiziHeader
+        route={route}
+        preparedCount={preparedArrangements.length}
+        onNavigate={(next) => navigate(next)}
+      />
+
+      {route.view === 'detail' && activePlant ? (
+        <PlantDetailPage
+          catalog={catalog}
+          plant={activePlant}
+          selectedPlanterId={
+            route.view === 'detail' && route.planterId
+              ? route.planterId
+              : activePlant.defaultPlanterId
+          }
+          onPlanterChange={(planterId) =>
+            navigate({ view: 'detail', plantId: activePlant.id, planterId }, { replace: true })
+          }
+          onNavigate={(next) => navigate(next)}
+        />
+      ) : route.view === 'builder' ? (
+        <ArrangementBuilderPage
+          catalog={catalog}
+          arSupport={arSupport}
+          emulateEnabled={emulateEnabled}
+          onNavigate={(next) => navigate(next)}
+          onLaunchAr={handleLaunchAr}
+        />
+      ) : (
+        <CataloguePage
+          catalog={catalog}
+          preparedCount={preparedArrangements.length}
+          onNavigate={(next) => navigate(next)}
+        />
+      )}
+
+      {arOpen && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg)] text-sm font-medium text-[var(--text-strong)]">
+              Loading WebXR AR module…
+            </div>
+          }
+        >
+          <LazyArExperience
+            catalog={catalog}
+            preparedSnapshot={arSnapshot}
+            support={arSupport}
+            onClose={() => setArOpen(false)}
+          />
+        </Suspense>
+      )}
+    </div>
+  )
 }
