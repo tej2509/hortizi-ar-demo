@@ -1,0 +1,70 @@
+# Hortizi Design System — Kota Stone (Light Mode Only)
+
+- **Introduced:** Phase 6B (2026-12-28)
+- **Direction:** **Botanical Editorial + Refined Soft Neumorphism** outside immersive AR; **Lightweight CSS Liquid Glass** planned for immersive AR (Phase 6E).
+- **Theme:** Light mode only (dark mode explicitly excluded in Phase 6).
+- **Runtime Dependencies Added:** `0`
+- **WebGL Contexts Added:** `0`
+
+---
+
+## 1. Kota Stone Colour Palette
+
+All tokens live in [src/styles/index.css](../src/styles/index.css) as semantic CSS custom properties.
+
+| Role | Token | HEX | Usage |
+| --- | --- | --- | --- |
+| Primary | `--color-primary` | `#33402F` | Active navigation pill, primary CTAs, focus rings, key values |
+| Secondary | `--color-secondary` | `#756550` | Eyebrow labels, metadata, earth accents |
+| Accent | `--color-accent` | `#7B3F6B` | Prepared arrangement count badge (>0), restrained bougainvillea touches |
+| Background | `--color-bg` | `#E9E8E2` | Limestone page canvas |
+| Card Surface | `--color-surface` | `#F8F7F3` | Raised specimen cards, panels |
+| Recessed Track | `--color-surface-recessed` | `#DFDDD5` | Inset Pill Nav, Rubber Segment & Search tracks |
+| Plate Background | `--color-plate-bg` | `#D4D3CE` | Botanical thumbnail plate frame matching studio `.webp` renders |
+| Primary Text | `--color-text` | `#1C1F1A` | Headings, plant names, active labels |
+| Secondary Text | `--color-text-muted` | `#55584F` | Descriptions, scientific names, helper copy |
+| Border | `--color-border` | `#CFCDC2` | Subtle limestone hairlines |
+| Success | `--color-success` | `#3D6B35` | Ready/confirmed status badges |
+| Error | `--color-error` | `#A8322D` | Destructive/error states |
+
+Derived states cover hover (`--color-primary-hover`), pressed (`--color-primary-pressed`), soft tints (`--color-primary-soft`, `--color-accent-soft`, `--color-success-soft`, `--color-error-soft`), warning tokens, and disabled tokens.
+
+---
+
+## 2. Typography
+
+- **Display / Editorial Serif (`--font-display`):** `Newsreader` (optical size variable, weights 400–600, roman + italic) → fallback `Georgia, 'Iowan Old Style', 'Times New Roman', serif`.
+  - Used for brand wordmark, page display headings, plant common names, and **verified** scientific names (italic).
+  - *Honesty guard:* `hasVerifiedScientificName()` prevents placeholder labels such as `"Indoor Ficus / Shrub Specimen"` (`lobby_shrub`) from rendering as italic taxonomy.
+- **UI Sans (`--font-sans`):** `Figtree` (weights 400–700) → fallback `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
+  - Used for navigation, filters, search, buttons, metadata, and body copy.
+- **Loading Strategy:** Google Fonts `<link rel="preconnect">` + `display=swap` (zero npm dependencies, automatic browser WOFF2 subsetting, instant system-font fallback when offline).
+
+---
+
+## 3. Spacing, Radii & Soft-Neumorphism Elevation
+
+- **Spacing scale:** `4px`, `8px`, `12px`, `16px`, `24px`, `32px`, `48px` (`--space-1`..`--space-7`).
+- **Radii:** `8px` (`--radius-sm`), `14px` (`--radius-md`), `20px` (`--radius-lg`), `9999px` (`--radius-pill`).
+- **Single elevation system:**
+  - `.kota-card` (`--shadow-raised` + crisp white top-edge highlight `rgba(255,255,255,0.62)`)
+  - `.kota-inset-track` (`--shadow-inset` + soft limestone border)
+  - Desktop-only hover lift (`--shadow-raised-hover`) strictly inside `@media (hover: hover) and (pointer: fine)`
+- **Motion & Accessibility:**
+  - Minimum interactive touch targets of `38–44px+`.
+  - Visible `2px solid #33402F` focus rings with `2px` offset.
+  - All transforms/sheen/thumb transitions disabled under `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 4. Adapted React Bits Patterns & Licensing Attribution
+
+License verified in [PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION.md): **MIT + Commons Clause License Condition v1.0** (`Copyright (c) 2026 David Haz`).
+
+| Component | Source Pattern | Phase | Implementation |
+| --- | --- | --- | --- |
+| `PillNavigation.tsx` | React Bits `PillNav` | 6B | Zero-dep CSS sliding pill thumb + `aria-current="page"` + `ResizeObserver` |
+| `CatalogueFilterBar.tsx` | React Bits `RubberSegment` | 6B | Zero-dep CSS spring thumb, `role="radiogroup"`, arrow-key navigation, verified `catalog.json` environments only |
+| `PlantTile.tsx` | React Bits `SpotlightCard` | 6B | Desktop-only (`pointerType === 'mouse'`) CSS variable radial sheen, zero RAF, zero React re-renders |
+| `SearchField.tsx` | Native | 6B | Soft-inset search input, `Escape` clear, `aria-live` result count |
+| Inline `Icons.tsx` | Lucide-inspired SVG | 6B | Zero npm icon dependencies |

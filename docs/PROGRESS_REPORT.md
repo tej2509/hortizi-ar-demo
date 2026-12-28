@@ -1,5 +1,14 @@
 # Progress Report
 
+## Phase 6B — Kota Stone Design System, Pill Nav & Catalogue Redesign (2026-12-28)
+- Completed Phase 6A React Bits 15-component source-code/licensing audit ([docs/reports/PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION.md)).
+- Established Kota Stone light-mode design system ([docs/DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)) with `Newsreader` + `Figtree` typography, restrained soft-neumorphism shadows, `0` new npm runtime deps, and `0` new WebGL contexts.
+- Implemented `PillNavigation`, `CatalogueFilterBar` (zero-dep `RubberSegment` over verified `catalog.json` environments), `SearchField`, and `PlantTile` (desktop-only `SpotlightCard` sheen + taxonomy honesty guard for `lobby_shrub`).
+- All checks pass: `typecheck` 0, `lint` 0 warnings/errors (59 files), `vitest` **51/51** (10 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `280.98 kB` / `88.06 kB` gzip, `+3.01 kB` gzip vs Phase 5).
+- Desktop (`1280×800`) and mobile (`390×844`) browser verification passed with `0` console errors, `0` failed requests, zero horizontal overflow, and before/after screenshots archived.
+- **Stopped after Phase 6B** — awaiting approval before Phases 6C–6F.
+- Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
+
 ## Phase 5 (Revised) — Catalogue, Pre-AR Builder, Placement Fix, Reposition & Rotation (2026-12-28)
 - Diagnosed root cause of Phase 4 physical Android accidental placement bug: global `session.addEventListener('select')` + missing `event.preventDefault()` on `beforexrselect` + lack of explicit button-only guard.
 - Removed global `select` listener & in-session full catalogue (`Pick Plant` drawer); enforced capture-phase `preventDefault()` + `stopPropagation()` on `[data-ar-ui]`; centralized placement in `authorizeAndPlace()` (explicit button only, `750 ms` freshness, `350 ms` debounce, strict 1:1 `preparedId` uniqueness).

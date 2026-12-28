@@ -1,54 +1,247 @@
 @import "tailwindcss";
 
+/*
+ * Hortizi Design System — Kota Stone (Light Mode Only)
+ * Aesthetic: Botanical Editorial + Refined Soft Neumorphism
+ * Phase 6B: Semantic design tokens, typography, spacing, elevation & states.
+ */
 :root {
-  --bg: #f6f4ef;
-  --surface: #ffffff;
-  --surface-muted: #eeebe4;
-  --surface-thumb: #d2d3d4;
-  --surface-stage: linear-gradient(180deg, #faf9f6 0%, #edeae2 100%);
-  --text: #525d55;
-  --text-strong: #17241c;
-  --accent: #1f4b38;
-  --accent-hover: #173a2b;
-  --accent-soft: #e7f0ea;
-  --earth: #695645;
-  --border: #e1dcd1;
-  --border-strong: #265942;
-  --warning-bg: #fcf6e8;
-  --warning-border: #e8d39f;
-  --warning-text: #654708;
-  --ready-bg: #eaf4ee;
-  --ready-border: #b9d8c4;
-  --ready-text: #1b4332;
-  --shadow-sm: 0 2px 10px rgba(23, 36, 28, 0.045);
-  --shadow-md: 0 10px 28px rgba(23, 36, 28, 0.07);
-  --radius-sm: 10px;
+  /* Core Kota Stone palette */
+  --color-primary: #33402f;
+  --color-primary-hover: #273224;
+  --color-primary-pressed: #1e271b;
+  --color-primary-soft: #dfe3d8;
+  --color-primary-border: #8fa088;
+
+  --color-secondary: #756550;
+  --color-secondary-soft: #e6dfd5;
+
+  --color-accent: #7b3f6b;
+  --color-accent-hover: #643257;
+  --color-accent-soft: #ede1ea;
+  --color-accent-border: #c3a1b9;
+
+  --color-bg: #e9e8e2;
+  --color-bg-subtle: #e0ded6;
+  --color-surface: #f8f7f3;
+  --color-surface-elevated: #fcfbf8;
+  --color-surface-recessed: #dfddd5;
+  --color-plate-bg: #d4d3ce;
+
+  --color-text: #1c1f1a;
+  --color-text-muted: #55584f;
+  --color-text-subtle: #66695f;
+  --color-border: #cfcdc2;
+  --color-border-subtle: rgba(207, 205, 194, 0.72);
+  --color-border-strong: #33402f;
+
+  --color-success: #3d6b35;
+  --color-success-soft: #e2ede0;
+  --color-success-border: #a8c4a3;
+
+  --color-error: #a8322d;
+  --color-error-soft: #f5e3e2;
+  --color-error-border: #d9a4a1;
+
+  --color-warning-bg: #f4ecda;
+  --color-warning-border: #d6c293;
+  --color-warning-text: #5f4510;
+
+  --color-disabled-bg: #dedcd4;
+  --color-disabled-text: #7b7c74;
+
+  /* Backward-compatible semantic aliases used across Phase 2–5 screens */
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-muted: var(--color-bg-subtle);
+  --surface-thumb: var(--color-plate-bg);
+  --surface-stage: linear-gradient(180deg, #f5f4ef 0%, #e4e2da 100%);
+  --text: var(--color-text-muted);
+  --text-strong: var(--color-text);
+  --accent: var(--color-primary);
+  --accent-hover: var(--color-primary-hover);
+  --accent-soft: var(--color-primary-soft);
+  --earth: var(--color-secondary);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --warning-bg: var(--color-warning-bg);
+  --warning-border: var(--color-warning-border);
+  --warning-text: var(--color-warning-text);
+  --ready-bg: var(--color-success-soft);
+  --ready-border: var(--color-success-border);
+  --ready-text: var(--color-success);
+
+  /* Typography */
+  --font-display: 'Newsreader', Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Spacing scale (4 / 8 / 12 / 16 / 24 / 32 / 48) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radii */
+  --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
+  --radius-pill: 9999px;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.48;
-  color: var(--text);
-  background-color: var(--bg);
+  /* Single coherent Soft-Neumorphism elevation system */
+  --shadow-raised-sm:
+    3px 3px 8px rgba(42, 43, 35, 0.08),
+    -2px -2px 6px rgba(255, 255, 255, 0.72);
+  --shadow-raised:
+    6px 8px 18px rgba(42, 43, 35, 0.085),
+    -4px -4px 12px rgba(255, 255, 255, 0.78);
+  --shadow-raised-hover:
+    10px 14px 26px rgba(42, 43, 35, 0.12),
+    -5px -5px 14px rgba(255, 255, 255, 0.86);
+  --shadow-inset:
+    inset 2px 2px 5px rgba(42, 43, 35, 0.09),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.78);
+  --shadow-pill-active:
+    0 3px 10px rgba(28, 31, 26, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  /* Aliases for legacy classes */
+  --shadow-sm: var(--shadow-raised-sm);
+  --shadow-md: var(--shadow-raised);
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-primary);
+
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100svh;
-  overflow-x: clip;
-  background-color: var(--bg);
-  color: var(--text);
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--color-bg);
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+  }
+
+  /* Subtle tactile limestone ambience without heavy gradients or noise images */
+  body {
+    background-image: radial-gradient(
+      ellipse 120% 55% at 50% -10%,
+      rgba(255, 255, 255, 0.42),
+      transparent 65%
+    );
+    background-repeat: no-repeat;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--color-bg-subtle);
+    color: var(--color-text);
+    padding: 0.1rem 0.38rem;
+    border-radius: 6px;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.85em;
-  background: var(--surface-muted);
-  color: var(--text-strong);
-  padding: 0.1rem 0.38rem;
-  border-radius: 6px;
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* Soft neumorphic card surface (outside immersive AR) */
+.kota-card {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.kota-inset-track {
+  background-color: var(--color-surface-recessed);
+  box-shadow: var(--shadow-inset);
+  border: 1px solid rgba(207, 205, 194, 0.55);
+}
+
+/*
+ * Spotlight Card hover sheen — adapted pattern from React Bits SpotlightCard
+ * (MIT + Commons Clause License v1.0, Copyright (c) 2026 David Haz).
+ * Strictly gated to hover-capable fine pointers so mobile pays zero cost.
+ */
+.spotlight-tile {
+  position: relative;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spotlight-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-tile::before {
+    background: radial-gradient(
+      260px circle at var(--spot-x, 50%) var(--spot-y, 35%),
+      rgba(255, 255, 255, 0.42),
+      rgba(123, 63, 107, 0.045) 45%,
+      transparent 74%
+    );
+  }
+
+  .spotlight-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-raised-hover);
+  }
+
+  .spotlight-tile:hover::before {
+    opacity: 1;
+  }
+}
+
+.spotlight-tile:active {
+  transform: translateY(0) scale(0.992);
+}
+
+/* Sliding thumb ease for Pill Navigation & Rubber Segment */
+.rubber-thumb {
+  transition:
+    transform 280ms cubic-bezier(0.32, 1.18, 0.42, 1),
+    width 280ms cubic-bezier(0.32, 1.18, 0.42, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-tile,
+  .spotlight-tile::before,
+  .rubber-thumb,
+  .motion-safe-img {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .spotlight-tile:hover {
+    transform: none;
+  }
 }

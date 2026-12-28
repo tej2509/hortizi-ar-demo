@@ -4,7 +4,7 @@
 - **Implementation Status:** **Complete — Ready for Physical Android Validation**
 - **Physical Android Regression Status:** **PENDING (Not yet deployed or tested on hardware)**
 - **Previous Checkpoint:** `d5a181c feat: implement multi-object AR placement and selection` (deployed at `https://hortizi-ar-customization.vercel.app`)
-- **Deployment Action:** **NONE** (not auto-deployed to Vercel per instructions; awaiting approval)
+- **Deployment Action:** Deployed commit `a6e77ff` to `https://hortizi-ar-customization.vercel.app` (`dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C`; Phase 4 rollback `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` preserved)
 - **Original Baseline (`D:/Hortizi/AR demo`):** Verified unchanged (`HEAD=8a362a49611762181b9774f4cd57c3325c9e8270`, `Status=?? .spannercg/`)
 
 ---
@@ -99,15 +99,31 @@ New/updated tests:
 
 ---
 
-## 7. Physical Android Regression Checklist (PENDING — After Deployment Approval)
+## 7. Deployment Verification & Physical Android Regression Checklist (PENDING)
+
+### Vercel Deployment Verification (2026-12-28)
+- **Source Commit Deployed:** `a6e77ff` (clean tree confirmed before deploy; live entry `/assets/index-5AQBp3AI.js` confirmed `hasPhase5=True`, `hasAddToArList=True`, `hasEmulateOptIn=True`)
+- **Testing URL:** `https://hortizi-ar-customization.vercel.app`
+- **Diagnostics URL:** `https://hortizi-ar-customization.vercel.app/?ar-debug=1`
+- **Current Deployment (Phase 5, `a6e77ff`):** `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` (`https://hortizi-ar-customization-lk3dghpcl-charantejkodur1608-6055.vercel.app`)
+- **Preserved Rollback (Phase 4, `d5a181c`):** `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` (`https://hortizi-ar-customization-i839muven-charantejkodur1608-6055.vercel.app` — `● Ready`)
+- **Preserved Rollback (Phase 3, `37d2b86`):** `dpl_22mCxaXKFhHnAzsfygfpQhpY8LxJ` (`https://hortizi-ar-customization-d8zp456i3-charantejkodur1608-6055.vercel.app` — `● Ready`)
+- **Unauthenticated HTTPS Probe (43/43 HTTP 200, 0 failures, 0 redirects):**
+  - 7/7 direct & SPA refresh routes (`/`, `/?ar-debug=1`, `/plants/areca_palm`, `/plants/areca_palm?planter=harlequin_ceramic_40`, `/plants/china-doll`, `/ar-list`, `/ar-list?ar-debug=1`)
+  - 36/36 assets (`catalog.json`, 3 Draco decoder files, 16 GLB assets, 16 WebP previews — `CORS=*`, exact `Content-Type`s & byte sizes)
+- **Remove → Re-place Logic Verified (`useArSceneStore.ts` lines 315–327):** `removeArrangement(id)` deletes only that placed item, clears `selectedId` if active, sets `activePreparedId = removed.preparedId`, and resets `interactionMode` to `'SCANNING'` so its prepared entry is immediately available for intentional re-placement (never auto-placed).
+
+### Physical Android Regression Checklist (PENDING)
+- [ ] Browse catalogue & open individual plant details (`/plants/:plantId`)
+- [ ] Select planters and prepare ≥3 arrangements in `/ar-list`
+- [ ] Launch AR from `/ar-list`
 - [ ] Swiping/scrolling the prepared-arrangement selector repeatedly places **0** objects
-- [ ] Selecting different prepared arrangements creates **0** objects
-- [ ] Rapidly tapping arrangements does not duplicate models
-- [ ] Only the explicit **`Place`** button creates an object
-- [ ] Place ≥3 prepared arrangements in one session without disturbing earlier objects
+- [ ] Switching between prepared arrangements creates **0** objects
+- [ ] Objects are placed **only** via the explicit **`Place`** button
 - [ ] **`Reposition` → `Confirm Position`** moves only the selected object and replaces its anchor cleanly
-- [ ] **`Reposition` → `Cancel`** keeps the original position unchanged
+- [ ] **`Reposition` → `Cancel`** preserves the original position unchanged
 - [ ] **`−15°` / `+15°` / slider / `0°`** rotates only the selected object while preserving alignment & scale
-- [ ] Metric `1:1` dimensions remain preserved (no pinch-to-resize)
-- [ ] **`Exit AR`** shows temporary-arrangement warning and preserves the prepared list upon return
-- [ ] Restarting AR does not introduce unintended placements
+- [ ] Removing an arrangement frees its prepared entry for intentional re-placement
+- [ ] Other objects remain unaffected during every operation
+- [ ] Real-world `1:1` metric dimensions remain unchanged (no pinch-to-resize)
+- [ ] Exiting & restarting AR shows temporary-arrangement warning and preserves the prepared list
