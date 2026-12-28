@@ -11,7 +11,7 @@ import {
   type ArSessionState,
   type XrSupportStatus,
 } from '../../ar/session'
-import type { PlantAsset, PlanterAsset } from '../../types/catalog'
+import type { AssetCatalog, PlantAsset, PlanterAsset } from '../../types/catalog'
 import { StatusBadge } from '../ui/StatusBadge'
 import { ArDiagnosticsPanel } from './ArDiagnosticsPanel'
 import { ArSessionScene } from './ArSessionScene'
@@ -24,6 +24,7 @@ function XrReadySignal({ onReady }: { onReady: () => void }) {
 }
 
 interface ArExperienceProps {
+  catalog: AssetCatalog
   plant: PlantAsset
   planter: PlanterAsset
   support: XrSupportStatus
@@ -40,7 +41,7 @@ function shouldEnableDebugPanel(): boolean {
   return new URLSearchParams(window.location.search).get('ar-debug') === '1'
 }
 
-export function ArExperience({ plant, planter, support, onClose }: ArExperienceProps) {
+export function ArExperience({ catalog, plant, planter, support, onClose }: ArExperienceProps) {
   const supported = support.supported
   const emulate = useMemo(() => shouldEnableDevEmulator(), [])
   const debugEnabled = useMemo(() => shouldEnableDebugPanel(), [])
@@ -152,7 +153,8 @@ export function ArExperience({ plant, planter, support, onClose }: ArExperienceP
                     Paired with {planter.shortName} ({planter.sizeLabel})
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    <StatusBadge tone="accent">Single-Object PoC</StatusBadge>
+                    <StatusBadge tone="accent">Multi-Object AR</StatusBadge>
+                    <StatusBadge>Real-World 1:1 Scale</StatusBadge>
                     <StatusBadge>{getArStatusLabel(sessionState)}</StatusBadge>
                   </div>
                 </div>
@@ -161,8 +163,8 @@ export function ArExperience({ plant, planter, support, onClose }: ArExperienceP
               <ul className="mt-5 space-y-1.5 text-xs leading-relaxed text-[var(--text)]">
                 <li>1. Tap <strong>Start AR Session</strong> and allow camera permission.</li>
                 <li>2. Move your phone slowly toward a well-lit <strong>floor</strong> surface (avoid tables/counters).</li>
-                <li>3. When the white/green reticle appears, tap <strong>Place here</strong> (or tap open space if controls are hidden).</li>
-                <li>4. Walk around the plant or tap <strong>Reposition</strong> / <strong>Remove</strong>.</li>
+                <li>3. When the pulsing reticle appears, tap <strong>Place</strong> to add your first plant.</li>
+                <li>4. Tap <strong>Pick Plant</strong> to add more combinations, or tap any plant/chip to select or remove it. Real-world metric scale is locked (no arbitrary pinch-to-resize).</li>
               </ul>
 
               <div className="mt-4">
@@ -244,8 +246,9 @@ export function ArExperience({ plant, planter, support, onClose }: ArExperienceP
             <XrReadySignal onReady={handleXrReady} />
             {isActiveSession && (
               <ArSessionScene
-                plant={plant}
-                planter={planter}
+                catalog={catalog}
+                initialPlantId={plant.id}
+                initialPlanterId={planter.id}
                 support={support}
                 sessionState={sessionState}
                 debugEnabled={debugEnabled || showLauncherDiag}

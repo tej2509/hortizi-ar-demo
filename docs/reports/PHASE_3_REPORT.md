@@ -137,7 +137,7 @@ Fixing barrel imports (`../assets` → `../assets/catalog`, `../ar/session` → 
 - [ ] Tap `Remove`, verify clean reset to scanning
 - [ ] Tap `Exit AR`, return safely to 3D Studio, and re-launch AR twice to verify clean session teardown/restart
 
-*Status:* **PENDING — Awaiting user physical Android test results.**
+*Status:* **CONFIRMED WORKING on physical Android device by user (2026-12-28).** Exact device model / Android / Chrome version not yet recorded. User noted surface scanning & placement refinements needed — addressed in Phase 4 using existing WebXR capabilities (range clamping, stricter horizontal normal threshold, pulsing reticle, clearer guidance). Advanced CV features (semantic segmentation, depth occlusion, custom SLAM) deferred to [DEFERRED_RESEARCH.md](../DEFERRED_RESEARCH.md).
 
 ---
 

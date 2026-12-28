@@ -1,2 +1,5 @@
+export { ArDiagnosticsPanel } from './ArDiagnosticsPanel'
 export { ArExperience } from './ArExperience'
+export { ArPlacedItem } from './ArPlacedItem'
 export { ArSessionScene } from './ArSessionScene'
+export type { ArRuntimeDiagnostics } from './ArDiagnosticsPanel'

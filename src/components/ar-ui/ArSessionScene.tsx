@@ -1,33 +1,30 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import {
-  useRequestXRAnchor,
-  useXR,
-  useXRHitTest,
-  XRDomOverlay,
-  XRSpace,
-} from '@react-three/xr'
+import { useXR, useXRHitTest, XRDomOverlay } from '@react-three/xr'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Matrix4, Quaternion, Vector3, type Group } from 'three'
-import { evaluateHitTestPose, smoothReticlePose } from '../../ar/placement'
-import { ArContactShadowDisc, ArLighting, PlacementReticle } from '../../ar/rendering'
+import {
+  DEFAULT_STALE_HIT_MS,
+  evaluateHitTestPose,
+  isHitPoseFresh,
+  smoothReticlePose,
+} from '../../ar/placement'
+import { ArLighting, PlacementReticle } from '../../ar/rendering'
 import {
   getArStatusLabel,
   type ArSessionEvent,
   type ArSessionState,
   type XrSupportStatus,
 } from '../../ar/session'
-import { sharedAssetManager, type AssetHandle } from '../../assets/assetManager'
-import {
-  applyComposition,
-  createArrangementRig,
-  measureObjectMetrics,
-} from '../../scene/composition'
-import type { PlantAsset, PlanterAsset } from '../../types/catalog'
+import { checkCompatibility, getPlantersForPlant } from '../../assets/catalog'
+import { useArSceneStore, type ArAnchorStatus } from '../../store/useArSceneStore'
+import type { AssetCatalog } from '../../types/catalog'
 import { ArDiagnosticsPanel, type ArRuntimeDiagnostics } from './ArDiagnosticsPanel'
+import { ArPlacedItem } from './ArPlacedItem'
 
 interface ArSessionSceneProps {
-  plant: PlantAsset
-  planter: PlanterAsset
+  catalog: AssetCatalog
+  initialPlantId: string
+  initialPlanterId: string
   support: XrSupportStatus
   sessionState: ArSessionState
   debugEnabled: boolean
@@ -38,11 +35,11 @@ interface ArSessionSceneProps {
 
 const hitMatrix = new Matrix4()
 const viewerWorldPos = new Vector3()
-const STALE_HIT_MS = 750
 
 export function ArSessionScene({
-  plant,
-  planter,
+  catalog,
+  initialPlantId,
+  initialPlanterId,
   support,
   sessionState,
   debugEnabled,
@@ -53,7 +50,25 @@ export function ArSessionScene({
   const { camera, gl } = useThree()
   const session = useXR((s) => s.session)
   const visibilityState = useXR((s) => s.visibilityState)
-  const requestAnchor = useRequestXRAnchor()
+
+  const items = useArSceneStore((s) => s.items)
+  const selectedId = useArSceneStore((s) => s.selectedId)
+  const interactionMode = useArSceneStore((s) => s.interactionMode)
+  const addArrangement = useArSceneStore((s) => s.addArrangement)
+  const selectArrangement = useArSceneStore((s) => s.selectArrangement)
+  const setAnchorStatus = useArSceneStore((s) => s.setAnchorStatus)
+  const removeArrangement = useArSceneStore((s) => s.removeArrangement)
+  const clearAll = useArSceneStore((s) => s.clearAll)
+  const setInteractionMode = useArSceneStore((s) => s.setInteractionMode)
+
+  // Active plant + planter queued for the NEXT placement
+  const [nextPlantId, setNextPlantId] = useState(initialPlantId)
+  const [nextPlanterId, setNextPlanterId] = useState(initialPlanterId)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [showDiag, setShowDiag] = useState(debugEnabled)
+  const [runtimeDiag, setRuntimeDiag] = useState<ArRuntimeDiagnostics | null>(null)
+  const [hasValidHit, setHasValidHit] = useState(false)
 
   const reticleRef = useRef<Group>(null)
   const overlayRootRef = useRef<HTMLDivElement>(null)
@@ -62,64 +77,43 @@ export function ArSessionScene({
   const lastHitTimestampRef = useRef<number | null>(null)
   const smoothedPosRef = useRef<Vector3>(new Vector3())
   const hasValidHitRef = useRef(false)
-  const placementGenRef = useRef(0)
+  const metricsByIdRef = useRef<Map<string, number>>(new Map())
 
   const frameCountRef = useRef(0)
   const lastPerfSampleRef = useRef<number | null>(null)
 
-  const [placedPose, setPlacedPose] = useState<{
-    position: Vector3
-    quaternion: Quaternion
-  } | null>(null)
-  const [anchor, setAnchor] = useState<XRAnchor | null>(null)
-  const [anchorStatus, setAnchorStatus] = useState<'none' | 'anchored' | 'world_fallback'>('none')
-  const [isLoadingAsset, setIsLoadingAsset] = useState(true)
-  const [assetError, setAssetError] = useState<string | null>(null)
-  const [compositionReady, setCompositionReady] = useState(false)
-  const [showDiag, setShowDiag] = useState(debugEnabled)
-  const [runtimeDiag, setRuntimeDiag] = useState<ArRuntimeDiagnostics | null>(null)
+  const activePlant = useMemo(
+    () => catalog.plants.find((p) => p.id === nextPlantId) ?? catalog.plants[0],
+    [catalog, nextPlantId],
+  )
+  const compatiblePlanters = useMemo(
+    () => getPlantersForPlant(catalog, activePlant),
+    [catalog, activePlant],
+  )
+  const activePlanter = useMemo(
+    () =>
+      compatiblePlanters.find((pl) => pl.id === nextPlanterId) ??
+      catalog.planters.find((pl) => pl.id === activePlant.defaultPlanterId) ??
+      catalog.planters[0],
+    [catalog, compatiblePlanters, nextPlanterId, activePlant],
+  )
 
-  const hasPlaced = placedPose !== null
-  const rig = useMemo(() => createArrangementRig('ar_single'), [])
+  const hasPlaced = items.length > 0
+  const selectedItem = items.find((i) => i.id === selectedId) ?? null
+  const selectedPlantName = selectedItem
+    ? (catalog.plants.find((p) => p.id === selectedItem.plantId)?.name ?? selectedItem.plantId)
+    : null
 
-  // Preload & compose selected plant + planter using Phase 2 AssetManager & composition engine
+  // Reset transient placement list cleanly when this AR session scene unmounts
   useEffect(() => {
-    let cancelled = false
-    let plantHandle: AssetHandle | null = null
-    let planterHandle: AssetHandle | null = null
-
-    Promise.all([
-      sharedAssetManager.acquire(plant.modelUrl),
-      sharedAssetManager.acquire(planter.modelUrl),
-    ])
-      .then(([pH, plH]) => {
-        if (cancelled) {
-          pH.release()
-          plH.release()
-          return
-        }
-        plantHandle = pH
-        planterHandle = plH
-        applyComposition(rig, plH.scene, pH.scene, planter, plant)
-        setCompositionReady(true)
-        setAssetError(null)
-        setIsLoadingAsset(false)
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setAssetError(err instanceof Error ? err.message : 'Unable to load 3D model for AR.')
-        setIsLoadingAsset(false)
-      })
-
+    const metricsMap = metricsByIdRef.current
     return () => {
-      cancelled = true
-      plantHandle?.release()
-      planterHandle?.release()
-      setCompositionReady(false)
+      metricsMap.clear()
+      useArSceneStore.getState().clearAll()
     }
-  }, [plant, planter, rig])
+  }, [])
 
-  // Report real WebXR visibility pauses honestly (e.g. OS overlay / tracking interruption)
+  // Report real WebXR visibility pauses honestly
   useEffect(() => {
     if (!session) return
     if (visibilityState === 'visible-blurred' || visibilityState === 'hidden') {
@@ -129,26 +123,6 @@ export function ArSessionScene({
     }
   }, [session, visibilityState, hasPlaced, dispatchState])
 
-  // Invalidate any pending anchor request and delete existing anchor cleanly
-  const clearAnchor = useCallback(() => {
-    placementGenRef.current += 1
-    setAnchor((prev) => {
-      try {
-        prev?.delete()
-      } catch {
-        // Anchor may already be invalidated by session end
-      }
-      return null
-    })
-    setAnchorStatus('none')
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      clearAnchor()
-    }
-  }, [clearAnchor])
-
   const clearHitPose = useCallback(() => {
     if (reticleRef.current) reticleRef.current.visible = false
     latestValidPosRef.current = null
@@ -156,14 +130,16 @@ export function ArSessionScene({
     lastHitTimestampRef.current = null
     if (hasValidHitRef.current) {
       hasValidHitRef.current = false
-      dispatchState({ type: 'HIT_TEST_LOST' }, false)
+      setHasValidHit(false)
+      dispatchState({ type: 'HIT_TEST_LOST' }, hasPlaced)
     }
-  }, [dispatchState])
+  }, [dispatchState, hasPlaced])
 
-  // Continuous WebXR viewer hit-test (never fabricates valid floor poses)
+  // Continuous WebXR viewer hit-test with range & horizontal filtering (never fabricates hits)
   useXRHitTest((results, getWorldMatrix) => {
     const reticle = reticleRef.current
-    if (hasPlaced) {
+    // Hide reticle when user is in Select mode so placement doesn't visually compete
+    if (interactionMode !== 'scan_place') {
       if (reticle) reticle.visible = false
       return
     }
@@ -175,7 +151,6 @@ export function ArSessionScene({
 
     const ok = getWorldMatrix(hitMatrix, results[0])
     if (!ok) {
-      // Clear stale pose immediately when matrix resolution fails
       clearHitPose()
       return
     }
@@ -190,9 +165,10 @@ export function ArSessionScene({
     if (!hasValidHitRef.current) {
       smoothedPosRef.current.copy(pose.position)
       hasValidHitRef.current = true
-      dispatchState({ type: 'HIT_TEST_VALID' }, false)
+      setHasValidHit(true)
+      dispatchState({ type: 'HIT_TEST_VALID' }, hasPlaced)
     } else {
-      smoothReticlePose(smoothedPosRef.current, pose.position, 0.35)
+      smoothReticlePose(smoothedPosRef.current, pose.position, 0.3)
     }
 
     latestValidPosRef.current = smoothedPosRef.current.clone()
@@ -205,6 +181,99 @@ export function ArSessionScene({
       reticle.quaternion.copy(pose.quaternion)
     }
   }, 'viewer')
+
+  const handleMetrics = useCallback((id: string, triangles: number) => {
+    if (triangles === 0) metricsByIdRef.current.delete(id)
+    else metricsByIdRef.current.set(id, triangles)
+  }, [])
+
+  const handleAnchorStatus = useCallback(
+    (id: string, status: ArAnchorStatus) => {
+      setAnchorStatus(id, status)
+    },
+    [setAnchorStatus],
+  )
+
+  const handlePlaceNew = useCallback(() => {
+    if (interactionMode !== 'scan_place') return
+    const pos = latestValidPosRef.current
+    const quat = latestValidQuatRef.current
+    if (!pos || !quat) return
+    if (!isHitPoseFresh(lastHitTimestampRef.current, performance.now(), DEFAULT_STALE_HIT_MS)) {
+      clearHitPose()
+      return
+    }
+
+    addArrangement({
+      plantId: activePlant.id,
+      planterId: activePlanter.id,
+      position: [pos.x, pos.y, pos.z],
+      quaternion: [quat.x, quat.y, quat.z, quat.w],
+    })
+    setConfirmClear(false)
+    dispatchState({ type: 'OBJECT_PLACED' }, true)
+  }, [interactionMode, clearHitPose, addArrangement, activePlant.id, activePlanter.id, dispatchState])
+
+  const handleSelectItem = useCallback(
+    (id: string) => {
+      selectArrangement(id)
+      setInteractionMode('select')
+      setPickerOpen(false)
+    },
+    [selectArrangement, setInteractionMode],
+  )
+
+  const handleRemoveSelected = useCallback(() => {
+    if (!selectedId) return
+    const remaining = items.length - 1
+    removeArrangement(selectedId)
+    if (remaining <= 0) {
+      setInteractionMode('scan_place')
+      dispatchState({ type: 'OBJECT_REMOVED', hasValidHit: hasValidHitRef.current }, false)
+    }
+  }, [selectedId, items.length, removeArrangement, setInteractionMode, dispatchState])
+
+  const handleClearAll = useCallback(() => {
+    if (!confirmClear) {
+      setConfirmClear(true)
+      return
+    }
+    clearAll()
+    setConfirmClear(false)
+    dispatchState({ type: 'OBJECT_REMOVED', hasValidHit: hasValidHitRef.current }, false)
+  }, [confirmClear, clearAll, dispatchState])
+
+  // Prevent taps on ANY interactive DOM overlay control from firing WebXR select
+  useEffect(() => {
+    const root = overlayRootRef.current
+    if (!root) return
+    const handleBeforeSelect = (event: Event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('[data-ar-ui]')) {
+        event.stopPropagation()
+      }
+    }
+    root.addEventListener('beforexrselect', handleBeforeSelect)
+    return () => {
+      root.removeEventListener('beforexrselect', handleBeforeSelect)
+    }
+  }, [])
+
+  // Tapping open camera space: place in scan_place mode, deselect in select mode
+  useEffect(() => {
+    if (!session) return
+    const onSelect = () => {
+      if (interactionMode === 'scan_place') {
+        handlePlaceNew()
+      } else {
+        selectArrangement(null)
+      }
+    }
+    session.addEventListener('select', onSelect)
+    return () => {
+      session.removeEventListener('select', onSelect)
+    }
+  }, [session, interactionMode, handlePlaceNew, selectArrangement])
 
   // Sample runtime diagnostics at ~2 Hz only when the panel is open
   useFrame(() => {
@@ -222,15 +291,16 @@ export function ArSessionScene({
     frameCountRef.current = 0
     lastPerfSampleRef.current = now
 
+    let totalTris = 0
+    for (const tris of metricsByIdRef.current.values()) totalTris += tris
+
     const enabledFeatures = session?.enabledFeatures
     const hitAge =
       lastHitTimestampRef.current === null ? null : Math.round(now - lastHitTimestampRef.current)
     const placementStatus: ArRuntimeDiagnostics['placementStatus'] =
-      hitAge === null ? 'none' : hitAge > STALE_HIT_MS ? 'stale' : 'valid'
-    const metrics = compositionReady
-      ? measureObjectMetrics(rig.arrangementGroup)
-      : { triangles: 0, meshes: 0, drawCalls: 0, materials: 0, textures: 0 }
+      hitAge === null ? 'none' : hitAge > DEFAULT_STALE_HIT_MS ? 'stale' : 'valid'
 
+    const anchoredCount = items.filter((i) => i.anchorStatus === 'anchored').length
     const domOverlayState = (session as (XRSession & { domOverlayState?: { type?: string } }) | undefined)
       ?.domOverlayState
 
@@ -238,112 +308,24 @@ export function ArSessionScene({
       hitTestEnabled: enabledFeatures ? enabledFeatures.includes('hit-test') : null,
       domOverlayType: domOverlayState?.type ?? null,
       anchorsEnabled: enabledFeatures ? enabledFeatures.includes('anchors') : null,
-      anchorStatus,
+      anchorStatus:
+        items.length === 0 ? 'none' : anchoredCount > 0 ? 'anchored' : 'world_fallback',
       placementStatus,
       lastHitAgeMs: hitAge,
+      placedCount: items.length,
       fps,
-      sceneTriangles: metrics.triangles,
+      sceneTriangles: totalTris,
       passTriangles: gl.info.render.triangles,
       drawCalls: gl.info.render.calls,
       referenceSurfaceNote: 'Horizontal plane',
     })
   })
 
-  const handlePlace = useCallback(async () => {
-    if (!compositionReady) return
-    const pos = latestValidPosRef.current
-    const quat = latestValidQuatRef.current
-    const ts = lastHitTimestampRef.current
-    if (!pos || !quat || ts === null) return
-    // Guard against placing using a stale hit-test result
-    if (performance.now() - ts > STALE_HIT_MS) {
-      clearHitPose()
-      return
-    }
-
-    clearAnchor()
-    const myGen = placementGenRef.current
-    setPlacedPose({ position: pos.clone(), quaternion: quat.clone() })
-    dispatchState({ type: 'OBJECT_PLACED' }, true)
-
-    // Optional in-session spatial anchor (never blocks placement if unsupported)
-    try {
-      const enabledFeatures = session?.enabledFeatures
-      const supportsAnchors = enabledFeatures ? enabledFeatures.includes('anchors') : true
-      if (supportsAnchors) {
-        const created = await requestAnchor({
-          relativeTo: 'world',
-          worldPosition: pos.clone(),
-          worldQuaternion: quat.clone(),
-        })
-        if (created) {
-          // Avoid leaking anchor if user removed/repositioned/exited while awaiting
-          if (placementGenRef.current !== myGen) {
-            try {
-              created.delete()
-            } catch {
-              // Ignore if session already closed
-            }
-            return
-          }
-          setAnchor(created)
-          setAnchorStatus('anchored')
-          return
-        }
-      }
-    } catch {
-      // Fall back cleanly to world pose
-    }
-    if (placementGenRef.current === myGen) {
-      setAnchorStatus('world_fallback')
-    }
-  }, [compositionReady, clearAnchor, clearHitPose, dispatchState, session, requestAnchor])
-
-  const handleReposition = useCallback(() => {
-    clearAnchor()
-    setPlacedPose(null)
-    dispatchState({ type: 'OBJECT_REPOSITION' }, false)
-  }, [clearAnchor, dispatchState])
-
-  const handleReset = useCallback(() => {
-    clearAnchor()
-    setPlacedPose(null)
-    dispatchState({ type: 'OBJECT_REMOVED', hasValidHit: hasValidHitRef.current }, false)
-  }, [clearAnchor, dispatchState])
-
-  // Prevent taps on ANY interactive DOM overlay control (top OR bottom bar) from firing WebXR select
-  useEffect(() => {
-    const root = overlayRootRef.current
-    if (!root) return
-    const handleBeforeSelect = (event: Event) => {
-      const target = event.target as HTMLElement | null
-      if (target?.closest('[data-ar-ui]')) {
-        event.stopPropagation()
-      }
-    }
-    root.addEventListener('beforexrselect', handleBeforeSelect)
-    return () => {
-      root.removeEventListener('beforexrselect', handleBeforeSelect)
-    }
-  }, [])
-
-  // Support tapping open camera space to place when valid non-stale hit exists
-  // (also serves as fallback placement path when DOM overlay is unavailable)
-  useEffect(() => {
-    if (!session) return
-    const onSelect = () => {
-      if (!hasPlaced && latestValidPosRef.current && compositionReady) {
-        void handlePlace()
-      }
-    }
-    session.addEventListener('select', onSelect)
-    return () => {
-      session.removeEventListener('select', onSelect)
-    }
-  }, [session, hasPlaced, compositionReady, handlePlace])
-
-  const shadowRadius = Math.max(planter.dimensionsM.width, planter.dimensionsM.depth) * 0.55
-  const canPlace = !hasPlaced && sessionState === 'placement_available' && compositionReady
+  const canPlaceNow = interactionMode === 'scan_place' && hasValidHit
+  const highPolyCount = items.filter((i) => {
+    const p = catalog.plants.find((pl) => pl.id === i.plantId)
+    return p && p.metrics.renderedTris > 100000
+  }).length
 
   return (
     <>
@@ -351,43 +333,47 @@ export function ArSessionScene({
 
       <PlacementReticle ref={reticleRef} />
 
-      {placedPose && compositionReady &&
-        (anchor ? (
-          <XRSpace space={anchor.anchorSpace}>
-            <primitive object={rig.arrangementGroup} />
-            <ArContactShadowDisc radiusM={shadowRadius} />
-          </XRSpace>
-        ) : (
-          <group position={placedPose.position} quaternion={placedPose.quaternion}>
-            <primitive object={rig.arrangementGroup} />
-            <ArContactShadowDisc radiusM={shadowRadius} />
-          </group>
-        ))}
+      {items.map((item) => {
+        const plantMeta = catalog.plants.find((p) => p.id === item.plantId)
+        const planterMeta = catalog.planters.find((pl) => pl.id === item.planterId)
+        if (!plantMeta || !planterMeta) return null
+        return (
+          <ArPlacedItem
+            key={item.id}
+            item={item}
+            plant={plantMeta}
+            planter={planterMeta}
+            isSelected={item.id === selectedId}
+            onSelect={handleSelectItem}
+            onAnchorStatus={handleAnchorStatus}
+            onMetrics={handleMetrics}
+          />
+        )
+      })}
 
-      <XRDomOverlay className="pointer-events-none fixed inset-0 z-50 flex flex-col justify-between p-4">
-        <div ref={overlayRootRef} className="flex h-full flex-col justify-between">
-          {/* Top bar */}
+      <XRDomOverlay className="pointer-events-none fixed inset-0 z-50 flex flex-col justify-between p-3.5">
+        <div ref={overlayRootRef} className="flex h-full flex-col justify-between gap-2">
+          {/* Top HUD */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-2">
               <div
                 data-ar-ui="true"
-                className="pointer-events-auto max-w-[78vw] rounded-2xl border border-white/25 bg-[#17241c]/82 px-3.5 py-2 text-white shadow-lg backdrop-blur-md"
+                className="pointer-events-auto max-w-[76vw] rounded-2xl border border-white/25 bg-[#17241c]/82 px-3.5 py-2 text-white shadow-lg backdrop-blur-md"
               >
                 <p className="text-xs font-bold leading-snug">
-                  {plant.name} · {planter.shortName}
+                  {items.length} placed
+                  {selectedItem && selectedPlantName
+                    ? ` · Selected ${selectedItem.label} ${selectedPlantName}`
+                    : ` · Next: ${activePlant.name}`}
                 </p>
                 <p className="mt-0.5 text-[11px] text-white/85">
-                  {isLoadingAsset
-                    ? 'Loading 3D model…'
-                    : assetError
-                      ? `Model error: ${assetError}`
-                      : getArStatusLabel(sessionState)}
+                  {interactionMode === 'select'
+                    ? 'Tap a plant or chip below to select. Tap open space to deselect.'
+                    : getArStatusLabel(sessionState)}
                 </p>
-                {hasPlaced && anchorStatus !== 'none' && (
-                  <p className="mt-0.5 text-[10px] text-[#9de0bd]">
-                    {anchorStatus === 'anchored'
-                      ? 'Spatial anchor active (in-session)'
-                      : 'World-space pose (anchor unavailable)'}
+                {highPolyCount >= 2 && (
+                  <p className="mt-0.5 text-[10px] text-amber-200">
+                    High-detail foliage active ({highPolyCount} heavy plants) — FPS may drop.
                   </p>
                 )}
               </div>
@@ -423,42 +409,165 @@ export function ArSessionScene({
             </div>
           </div>
 
-          {/* Bottom controls */}
-          <div
-            data-ar-ui="true"
-            className="pointer-events-auto mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-2 pb-[env(safe-area-inset-bottom,0px)]"
-          >
-            {!hasPlaced ? (
-              <button
-                type="button"
-                disabled={!canPlace}
-                onClick={() => void handlePlace()}
-                className="min-h-[48px] flex-1 rounded-full bg-[#1f4b38] px-6 text-sm font-bold text-white shadow-lg transition disabled:bg-[#17241c]/55 disabled:text-white/60"
+          {/* Bottom Controls */}
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2 pb-[env(safe-area-inset-bottom,0px)]">
+            {/* Compact quick-pick drawer for choosing next plant & compatible planter */}
+            {pickerOpen && (
+              <div
+                data-ar-ui="true"
+                className="pointer-events-auto rounded-2xl border border-white/25 bg-[#17241c]/92 p-3 text-white shadow-xl backdrop-blur-md"
               >
-                {isLoadingAsset
-                  ? 'Preparing model…'
-                  : canPlace
-                    ? 'Place here'
-                    : 'Scan floor to place'}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleReposition}
-                  className="min-h-[46px] flex-1 rounded-full bg-[#1f4b38] px-4 text-xs font-bold text-white shadow-lg"
-                >
-                  Reposition
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="min-h-[46px] rounded-full border border-white/35 bg-[#17241c]/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md"
-                >
-                  Remove
-                </button>
-              </>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#9de0bd]">
+                    Next Arrangement
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(false)}
+                    className="text-[11px] font-semibold text-white/80"
+                  >
+                    Done
+                  </button>
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1.5">
+                  {catalog.plants.map((p) => {
+                    const selected = p.id === activePlant.id
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setNextPlantId(p.id)
+                          if (!checkCompatibility(p, activePlanter).compatible) {
+                            setNextPlanterId(p.defaultPlanterId)
+                          }
+                        }}
+                        className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap ${
+                          selected
+                            ? 'border-[#9de0bd] bg-[#1f4b38] text-white'
+                            : 'border-white/20 bg-white/10 text-white/85'
+                        }`}
+                      >
+                        {p.name}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="mt-1.5 flex gap-1.5 overflow-x-auto">
+                  {compatiblePlanters.map((pl) => {
+                    const selected = pl.id === activePlanter.id
+                    return (
+                      <button
+                        key={pl.id}
+                        type="button"
+                        onClick={() => setNextPlanterId(pl.id)}
+                        className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap ${
+                          selected
+                            ? 'border-[#9de0bd] bg-white/20 text-white'
+                            : 'border-white/15 bg-white/5 text-white/75'
+                        }`}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full border border-white/40"
+                          style={{ backgroundColor: pl.swatch }}
+                        />
+                        {pl.shortName}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             )}
+
+            {/* Placed object chips (for reliable selection in bright/crowded scenes) */}
+            {items.length > 0 && (
+              <div
+                data-ar-ui="true"
+                className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto"
+              >
+                {items.map((item) => {
+                  const pMeta = catalog.plants.find((p) => p.id === item.plantId)
+                  const isSel = item.id === selectedId
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectItem(item.id)}
+                      className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap shadow backdrop-blur-md ${
+                        isSel
+                          ? 'border-[#9de0bd] bg-[#1f4b38] text-white'
+                          : 'border-white/25 bg-[#17241c]/80 text-white/85'
+                      }`}
+                    >
+                      {item.label} {pMeta?.name.split(' ')[0] ?? item.plantId}
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap shadow backdrop-blur-md ${
+                    confirmClear
+                      ? 'border-amber-300 bg-amber-600/90 text-white'
+                      : 'border-white/20 bg-[#17241c]/75 text-white/75'
+                  }`}
+                >
+                  {confirmClear ? 'Tap to clear all' : 'Clear all'}
+                </button>
+              </div>
+            )}
+
+            {/* Primary action bar */}
+            <div data-ar-ui="true" className="pointer-events-auto flex items-center gap-2">
+              {interactionMode === 'select' && selectedItem ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleRemoveSelected}
+                    className="min-h-[46px] flex-1 rounded-full border border-white/30 bg-[#7a2323]/90 px-4 text-xs font-bold text-white shadow-lg"
+                  >
+                    Remove {selectedItem.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectArrangement(null)
+                      setInteractionMode('scan_place')
+                    }}
+                    className="min-h-[46px] flex-1 rounded-full bg-[#1f4b38] px-4 text-xs font-bold text-white shadow-lg"
+                  >
+                    + Place Another
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    className="min-h-[48px] rounded-full border border-white/30 bg-[#17241c]/85 px-4 text-xs font-bold text-white shadow-lg backdrop-blur-md"
+                  >
+                    Pick Plant
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canPlaceNow}
+                    onClick={handlePlaceNew}
+                    className="min-h-[48px] flex-1 rounded-full bg-[#1f4b38] px-5 text-sm font-bold text-white shadow-lg transition disabled:bg-[#17241c]/55 disabled:text-white/60"
+                  >
+                    {canPlaceNow ? `Place ${activePlant.name.split(' ')[0]}` : 'Scan floor…'}
+                  </button>
+                  {items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setInteractionMode('select')}
+                      className="min-h-[48px] rounded-full border border-white/30 bg-[#17241c]/85 px-3.5 text-xs font-bold text-white shadow-lg backdrop-blur-md"
+                    >
+                      Select
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </XRDomOverlay>

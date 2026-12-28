@@ -78,7 +78,7 @@ export function HomePage() {
           <span className="text-sm text-[var(--earth)]">AR Customization</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="accent">Phase 3 · WebXR PoC</StatusBadge>
+          <StatusBadge tone="accent">Phase 4 · Multi-Object AR</StatusBadge>
           <StatusBadge>Catalog v{catalog.schemaVersion}</StatusBadge>
         </div>
       </header>
@@ -282,6 +282,7 @@ export function HomePage() {
           }
         >
           <LazyArExperience
+            catalog={catalog}
             plant={selectedPlant}
             planter={selectedPlanter}
             support={arSupport}

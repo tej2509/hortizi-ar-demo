@@ -1,4 +1,21 @@
-# Testing Report — Phase 3
+# Testing Report — Phase 4
+
+## Phase 4 Automated Checks (2026-12-28)
+| Command | Exit Code | Result |
+| --- | :---: | --- |
+| `npm run typecheck` | `0` | 0 errors |
+| `npm run lint` | `0` | **0 warnings, 0 errors** (47 files, 116 rules) |
+| `npm run test` | `0` | **8 test files, 40/40 tests passed** (607 ms) |
+| `npm run validate:assets` | `0` | 16/16 GLBs parsed (incl. 4 Draco WASM), 6/6 `plant_anchor` OK |
+| `npm run build` | `0` | Built in 1.17 s (`index-*.js`: `261.45 kB` / `82.56 kB` gzip; `ArExperience-*.js`: `124.15 kB` / `35.64 kB` gzip) |
+
+New tests: `tests/unit/arSceneStore.test.ts` (3 tests), extended `tests/unit/hitTestMath.test.ts` (6 tests total).
+
+## Physical Android Validation
+- **Phase 3 (single-object PoC):** **Confirmed working** on Android Chrome via `https://hortizi-ar-customization.vercel.app` (user report 2026-12-28; device specs not yet recorded).
+- **Phase 4 (multi-object AR):** **PENDING** (not yet deployed or tested on physical hardware).
+
+## Phase 3 Testing History
 
 ## Phase 3 Automated Checks (2026-12-27)
 | Command | Exit Code | Result |

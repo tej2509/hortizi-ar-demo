@@ -7,6 +7,7 @@ export interface ArRuntimeDiagnostics {
   anchorStatus: 'none' | 'anchored' | 'world_fallback'
   placementStatus: 'none' | 'valid' | 'stale'
   lastHitAgeMs: number | null
+  placedCount: number
   fps: number
   sceneTriangles: number
   passTriangles: number
@@ -78,6 +79,9 @@ export function ArDiagnosticsPanel({
               {runtime.anchorsEnabled === null ? 'n/a' : runtime.anchorsEnabled ? 'yes' : 'no'} /{' '}
               {runtime.anchorStatus}
             </dd>
+
+            <dt className={compact ? 'text-white/65' : 'text-[var(--text)]'}>Placed:</dt>
+            <dd>{runtime.placedCount} (scale 1:1 metric)</dd>
 
             <dt className={compact ? 'text-white/65' : 'text-[var(--text)]'}>FPS:</dt>
             <dd>{runtime.fps}</dd>

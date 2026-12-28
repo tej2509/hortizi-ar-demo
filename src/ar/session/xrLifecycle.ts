@@ -131,9 +131,9 @@ export function getArStatusLabel(state: ArSessionState): string {
     case 'scanning':
       return 'Move your phone slowly to scan a flat floor surface'
     case 'placement_available':
-      return 'Floor detected — tap Place to position your plant'
+      return 'Floor detected — tap Place to add arrangement'
     case 'object_placed':
-      return 'Arrangement placed in your space'
+      return 'Scan another spot to place more, or tap a plant to select'
     case 'tracking_unavailable':
       return 'Tracking temporarily paused — move slowly in good lighting'
     case 'ending':

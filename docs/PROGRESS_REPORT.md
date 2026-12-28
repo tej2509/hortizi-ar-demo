@@ -1,5 +1,14 @@
 # Progress Report
 
+## Phase 4 — Multiple Independent Plant and Planter Placements (2026-12-28)
+- Phase 3 physically confirmed working on Android by user via `https://hortizi-ar-customization.vercel.app`; hardening/diagnostics committed locally as `37d2b86`.
+- Recorded deferred CV/SLAM research in [docs/DEFERRED_RESEARCH.md](./DEFERRED_RESEARCH.md).
+- Refined WebXR scanning/placement (`minUpDot = 0.88`, `0.25–8.0 m` range filter, `750 ms` freshness guard, subtle pulsing reticle) and locked **metric 1:1 scale** (arbitrary pinch-to-resize disabled in standard AR).
+- Built multi-object scene registry (`useArSceneStore.ts`), independent `ArPlacedItem` (shared `AssetManager` handles, optional per-item `XRAnchor`, selection highlight ring), quick-pick drawer (`Pick Plant`), tap + chip-strip selection, and `hasValidHit` state fix.
+- All automated checks pass: `typecheck` 0, `lint` 0 warnings/errors (47 files), `vitest` **40/40**, `validate:assets` 16/16, `build` 0.
+- Physical Android validation of ≥3 simultaneous placements is **PENDING** (awaiting preview deployment authorization).
+- Full details: [docs/reports/PHASE_4_REPORT.md](./reports/PHASE_4_REPORT.md).
+
 ## Phase 3 — Custom WebXR Proof of Concept (2026-12-27)
 - Phase 2 checkpoint verified and committed locally as `cc6eb9b feat: implement custom 3D rendering and plant-planter composition`.
 - Verified actual `@react-three/xr@6.6.32` APIs from installed `.d.ts` files (`createXRStore`, `useXRHitTest`, `useRequestXRAnchor`, `XRSpace`, `XRDomOverlay`).
