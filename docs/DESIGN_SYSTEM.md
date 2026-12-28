@@ -63,10 +63,13 @@ License verified in [PHASE_6A_UI_EVALUATION.md](./reports/PHASE_6A_UI_EVALUATION
 
 | Component | Source Pattern | Phase | Implementation |
 | --- | --- | --- | --- |
-| `PillNavigation.tsx` | React Bits `PillNav` | 6B/6C | Zero-dep CSS sliding pill thumb + `aria-current="page"` + `ResizeObserver` + no-flash initial active fill |
-| `CatalogueFilterBar.tsx` | React Bits `RubberSegment` | 6B | Zero-dep CSS spring thumb, `role="radiogroup"`, arrow-key navigation, verified `catalog.json` environments only |
+| `PillNavigation.tsx` | React Bits `PillNav` | 6B–6D | Zero-dep CSS sliding pill thumb (`offsetLeft`/`offsetWidth`, key-change-only animation) + `aria-current="page"` + `ResizeObserver` |
+| `CatalogueFilterBar.tsx` | React Bits `RubberSegment` | 6B/6D | Zero-dep CSS spring thumb (`offsetLeft`/`offsetWidth`, value-change-only animation), `role="radiogroup"`, arrow-key navigation |
 | `PlantTile.tsx` | React Bits `SpotlightCard` | 6B/6C | Desktop-only (`pointerType === 'mouse'`) CSS variable radial sheen, zero RAF, `view-transition-name` hero source |
 | `PlanterPicker.tsx` | React Bits `Carousel` | 6C | Zero-dep CSS scroll-snap carousel on mobile (`< lg`), 2-col grid on desktop (`>= lg`), no autoplay/loop, clamped keyboard nav |
+| `ArrangementCard.tsx` | React Bits `AnimatedList` | 6D | Finite CSS `kota-row-enter`/`kota-row-exit` transitions, explicit `Edit`/`Duplicate`/`Remove`, NO swipe-to-delete |
+| `HoldButton.tsx` | React Bits `HoldButton` | 6D | Pure CSS `scaleX` `650 ms` hold fill + accessible tap/keyboard `Confirm clear`/`Cancel` alternative |
+| `.specular-btn` | React Bits `SpecularButton` | 6D | Visual-only CSS gradient + hover sheen (`Start AR`), zero WebGL2, zero click delay for XR activation |
 | `viewTransition.ts` | Native View Transitions API | 6C | Morphs `hortizi-plant-hero` plate with `flushSync`, handles `ready`/`updateCallbackDone`/`finished` aborts, CSS fade fallback, respects `prefers-reduced-motion` |
 | `SearchField.tsx` | Native | 6B | Soft-inset search input, `Escape` clear, `aria-live` result count |
-| Inline `Icons.tsx` | Lucide-inspired SVG | 6B/6C | Zero npm icon dependencies |
+| Inline `Icons.tsx` | Lucide-inspired SVG | 6B–6D | Zero npm icon dependencies |

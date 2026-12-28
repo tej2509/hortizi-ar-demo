@@ -23,6 +23,7 @@ export default function App() {
   const setLoadingCatalog = useAppStore((s) => s.setLoadingCatalog)
 
   const preparedArrangements = usePreparedStore((s) => s.arrangements)
+  const hydrateFromStorage = usePreparedStore((s) => s.hydrateFromStorage)
 
   const [route, setRoute] = useState<AppRoute>({ view: 'catalogue' })
   const routeRef = useRef<AppRoute>(route)
@@ -55,6 +56,7 @@ export default function App() {
       .then((data) => {
         if (!active) return
         setCatalog(data)
+        hydrateFromStorage(data)
         if (typeof window !== 'undefined') {
           const initialRoute = parseAppRoute(window.location.pathname, window.location.search, data)
           setRoute(initialRoute)
@@ -71,7 +73,7 @@ export default function App() {
     return () => {
       active = false
     }
-  }, [setCatalog, setCatalogError, setLoadingCatalog])
+  }, [setCatalog, setCatalogError, setLoadingCatalog, hydrateFromStorage])
 
   useEffect(() => {
     let active = true

@@ -16,29 +16,46 @@ interface CatalogueFilterBarProps {
 export function CatalogueFilterBar({ options, value, onChange }: CatalogueFilterBarProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const btnRefs = useRef<Partial<Record<CatalogueEnvironmentFilter, HTMLButtonElement | null>>>({})
-  const [thumb, setThumb] = useState<{ left: number; width: number; ready: boolean }>({
+  const prevValueRef = useRef<CatalogueEnvironmentFilter | null>(null)
+  const [thumb, setThumb] = useState<{
+    left: number
+    width: number
+    ready: boolean
+    animate: boolean
+  }>({
     left: 0,
     width: 0,
     ready: false,
+    animate: false,
   })
 
   useLayoutEffect(() => {
-    const updateThumb = () => {
-      const track = trackRef.current
+    const updateThumb = (allowAnimate: boolean) => {
       const btn = btnRefs.current[value]
-      if (!track || !btn) return
-      const trackRect = track.getBoundingClientRect()
-      const btnRect = btn.getBoundingClientRect()
-      setThumb({
-        left: btnRect.left - trackRect.left,
-        width: btnRect.width,
-        ready: true,
+      if (!btn || btn.offsetWidth === 0) return
+      const nextLeft = btn.offsetLeft
+      const nextWidth = btn.offsetWidth
+      setThumb((prev) => {
+        if (prev.ready && prev.left === nextLeft && prev.width === nextWidth) {
+          return prev
+        }
+        return {
+          left: nextLeft,
+          width: nextWidth,
+          ready: true,
+          animate: allowAnimate && prev.ready,
+        }
       })
     }
 
-    updateThumb()
+    const valueChanged = prevValueRef.current !== null && prevValueRef.current !== value
+    prevValueRef.current = value
+    updateThumb(valueChanged)
+
     const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateThumb) : null
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => updateThumb(false))
+        : null
     if (resizeObserver && trackRef.current) {
       resizeObserver.observe(trackRef.current)
     }
@@ -78,7 +95,7 @@ export function CatalogueFilterBar({ options, value, onChange }: CatalogueFilter
     >
       <span
         aria-hidden="true"
-        className="rubber-thumb pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--color-primary)] shadow-[var(--shadow-pill-active)]"
+        className={`${thumb.animate ? 'rubber-thumb' : ''} pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--color-primary)] shadow-[var(--shadow-pill-active)]`}
         style={{
           width: thumb.width,
           transform: `translateX(${thumb.left}px)`,

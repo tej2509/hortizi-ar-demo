@@ -2,7 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  PREPARED_SCHEMA_VERSION,
+  PREPARED_STORAGE_KEY,
+  parseAndValidatePreparedList,
   resetPreparedSequenceForTests,
+  serializePreparedList,
   usePreparedStore,
 } from '../../src/store/usePreparedStore'
 import { buildRouteHref, parseAppRoute } from '../../src/utils/routing'
@@ -12,7 +16,25 @@ const catalog = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'public/models/catalog.json'), 'utf8'),
 ) as AssetCatalog
 
-describe('usePreparedStore (Pre-AR Arrangement Builder)', () => {
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>()
+  return {
+    get length() {
+      return map.size
+    },
+    clear: () => map.clear(),
+    getItem: (key) => map.get(key) ?? null,
+    key: (index) => Array.from(map.keys())[index] ?? null,
+    removeItem: (key) => {
+      map.delete(key)
+    },
+    setItem: (key, value) => {
+      map.set(key, value)
+    },
+  }
+}
+
+describe('usePreparedStore (Pre-AR Arrangement Builder & Persistence)', () => {
   beforeEach(() => {
     usePreparedStore.getState().clearAll()
     resetPreparedSequenceForTests()
@@ -76,5 +98,76 @@ describe('usePreparedStore (Pre-AR Arrangement Builder)', () => {
     })
     expect(buildRouteHref({ view: 'builder' }, '?ar-debug=1')).toBe('/ar-list?ar-debug=1')
     expect(usePreparedStore.getState().arrangements).toHaveLength(1)
+  })
+
+  it('round-trips valid entries and preserves unique IDs across hydration', () => {
+    const storage = createMemoryStorage()
+    const entries = [
+      { id: 'prep_4_abc', plantId: 'areca_palm', planterId: 'dark_ribbed_ceramic_21' },
+      { id: 'prep_7_def', plantId: 'china_doll', planterId: 'harlequin_ceramic_40' },
+    ]
+    storage.setItem(PREPARED_STORAGE_KEY, serializePreparedList(entries))
+
+    const report = usePreparedStore.getState().hydrateFromStorage(catalog, storage)
+    expect(report.hadError).toBe(false)
+    expect(report.droppedCount).toBe(0)
+    expect(usePreparedStore.getState().arrangements).toEqual(entries)
+
+    // Subsequent generated IDs must stay unique and avoid colliding with restored sequence
+    const added = usePreparedStore
+      .getState()
+      .addArrangement(catalog, 'monstera_deliciosa', 'terrazzo_egg_45')
+    expect(added?.id).toMatch(/^prep_8_/)
+  })
+
+  it('safely drops unknown IDs, normalizes legacy plant aliases, and deduplicates duplicate IDs', () => {
+    const payload = JSON.stringify({
+      version: PREPARED_SCHEMA_VERSION,
+      items: [
+        { id: 'dup_1', plantId: 'areca-palm', planterId: 'dark_ribbed_ceramic_21' },
+        { id: 'dup_1', plantId: 'china_doll', planterId: 'harlequin_ceramic_40' },
+        { id: 'bad_plant', plantId: 'ghost_fern', planterId: 'terrazzo_egg_45' },
+        { id: 'bad_planter', plantId: 'china_doll', planterId: 'missing_pot' },
+        { id: '', plantId: 'china_doll', planterId: 'harlequin_ceramic_40' },
+        null,
+      ],
+    })
+
+    const report = parseAndValidatePreparedList(payload, catalog)
+    expect(report.hadError).toBe(false)
+    expect(report.droppedCount).toBe(4)
+    expect(report.arrangements).toHaveLength(2)
+    expect(report.arrangements[0].plantId).toBe('areca_palm')
+    expect(report.arrangements[0].id).toBe('dup_1')
+    expect(report.arrangements[1].id).not.toBe('dup_1')
+  })
+
+  it('handles corrupt JSON and outdated schema versions safely by clearing storage', () => {
+    const storage = createMemoryStorage()
+    storage.setItem(PREPARED_STORAGE_KEY, '{not valid json')
+    const badJsonReport = usePreparedStore.getState().hydrateFromStorage(catalog, storage)
+    expect(badJsonReport.hadError).toBe(true)
+    expect(storage.getItem(PREPARED_STORAGE_KEY)).toBeNull()
+    expect(usePreparedStore.getState().hydrationNotice).toContain('reset')
+
+    storage.setItem(
+      PREPARED_STORAGE_KEY,
+      JSON.stringify({ version: 99, items: [{ id: 'x', plantId: 'china_doll', planterId: 'harlequin_ceramic_40' }] }),
+    )
+    const oldSchemaReport = usePreparedStore.getState().hydrateFromStorage(catalog, storage)
+    expect(oldSchemaReport.hadError).toBe(true)
+    expect(storage.getItem(PREPARED_STORAGE_KEY)).toBeNull()
+    expect(usePreparedStore.getState().arrangements).toHaveLength(0)
+  })
+
+  it('clears persisted notice and storage cleanly on clearAll', () => {
+    const storage = createMemoryStorage()
+    storage.setItem(PREPARED_STORAGE_KEY, '{broken')
+    usePreparedStore.getState().hydrateFromStorage(catalog, storage)
+    expect(usePreparedStore.getState().hydrationNotice).not.toBeNull()
+
+    usePreparedStore.getState().clearAll()
+    expect(usePreparedStore.getState().arrangements).toHaveLength(0)
+    expect(usePreparedStore.getState().hydrationNotice).toBeNull()
   })
 })

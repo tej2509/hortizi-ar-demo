@@ -1,5 +1,15 @@
 # Progress Report
 
+## Phase 6D — My Arrangements Workspace & Prepared-List Persistence (2026-12-28)
+- Committed Phase 6C checkpoint locally as **`d6e1351`** (`feat: redesign plant details and shared-element navigation`).
+- Added validated `localStorage` persistence for prepared arrangements only (`hortizi.prepared-arrangements.v1`, schema v1) in `src/store/usePreparedStore.ts` — drops unknown IDs, normalizes aliases, deduplicates duplicate IDs, resets corrupt/outdated payloads safely, and clears storage on `clearAll()`.
+- Redesigned `ArrangementBuilderPage.tsx` with `ArrangementCard.tsx` (`AnimatedList`-inspired pure CSS transitions, zero GLB loads, overlapping planter swatch, explicit `Edit`/`Duplicate`/`Remove`, NO swipe-to-delete), `HoldButton.tsx` (`650 ms` CSS fill + accessible `Confirm clear`/`Cancel` alternative), and Specular CSS `Start AR (N)` (zero click delay, sticky bottom bar on mobile).
+- Fixed `PillNavigation` / `CatalogueFilterBar` thumb positioning using layout-relative `offsetLeft` / `offsetWidth` and active-key-change-only animation (`4.49 px` inside track verified before and after live `2 → 0` badge update).
+- All checks pass: `typecheck` 0, `lint` 0 warnings/errors (63 files), `vitest` **61/61** (11 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `307.59 kB` / `93.36 kB` gzip, `0 B` delta on `StudioViewer`/`ArExperience`/`composer`).
+- Live desktop (`1280×800`) and mobile (`390×844`) QA passed with **`0` console errors**, **`0` failed requests**, **`0` `.glb` loads on `/ar-list`**, refresh persistence verified, and 4 screenshots archived.
+- **Stopped after Phase 6D** — awaiting approval before Phase 6E.
+- Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
+
 ## Phase 6C — Plant Details Redesign, View Transitions & PlanterPicker Carousel (2026-12-28)
 - Committed Phase 6B checkpoint locally as **`756cc08`** (`feat: introduce Kota Stone design system and botanical catalogue`).
 - Implemented native **View Transitions API** shared-element morph (`src/utils/viewTransition.ts`, `hortizi-plant-hero` specimen plate) with non-blocking instant thumbnail backdrop under `StudioViewer`, CSS fade fallback, `prefers-reduced-motion` guard, and safe handling for `ready`/`updateCallbackDone`/`finished` aborts.

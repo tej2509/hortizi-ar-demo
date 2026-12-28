@@ -23,29 +23,46 @@ export function PillNavigation({ route, preparedCount, onNavigate }: PillNavigat
     catalogue: null,
     builder: null,
   })
-  const [thumb, setThumb] = useState<{ left: number; width: number; ready: boolean }>({
+  const prevKeyRef = useRef<NavKey | null>(null)
+  const [thumb, setThumb] = useState<{
+    left: number
+    width: number
+    ready: boolean
+    animate: boolean
+  }>({
     left: 0,
     width: 0,
     ready: false,
+    animate: false,
   })
 
   useLayoutEffect(() => {
-    const updateThumb = () => {
-      const track = trackRef.current
+    const updateThumb = (allowAnimate: boolean) => {
       const el = itemRefs.current[activeKey]
-      if (!track || !el) return
-      const trackRect = track.getBoundingClientRect()
-      const elRect = el.getBoundingClientRect()
-      setThumb({
-        left: elRect.left - trackRect.left,
-        width: elRect.width,
-        ready: true,
+      if (!el || el.offsetWidth === 0) return
+      const nextLeft = el.offsetLeft
+      const nextWidth = el.offsetWidth
+      setThumb((prev) => {
+        if (prev.ready && prev.left === nextLeft && prev.width === nextWidth) {
+          return prev
+        }
+        return {
+          left: nextLeft,
+          width: nextWidth,
+          ready: true,
+          animate: allowAnimate && prev.ready,
+        }
       })
     }
 
-    updateThumb()
+    const keyChanged = prevKeyRef.current !== null && prevKeyRef.current !== activeKey
+    prevKeyRef.current = activeKey
+    updateThumb(keyChanged)
+
     const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateThumb) : null
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => updateThumb(false))
+        : null
     if (resizeObserver && trackRef.current) {
       resizeObserver.observe(trackRef.current)
     }
@@ -80,7 +97,7 @@ export function PillNavigation({ route, preparedCount, onNavigate }: PillNavigat
       >
         <span
           aria-hidden="true"
-          className="rubber-thumb pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--color-primary)] shadow-[var(--shadow-pill-active)]"
+          className={`${thumb.animate ? 'rubber-thumb' : ''} pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--color-primary)] shadow-[var(--shadow-pill-active)]`}
           style={{
             width: thumb.width,
             transform: `translateX(${thumb.left}px)`,

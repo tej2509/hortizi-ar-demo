@@ -285,18 +285,125 @@ details[open] .details-chevron {
   transform: rotate(180deg);
 }
 
+/*
+ * Animated List row transitions — adapted from React Bits `AnimatedList`
+ * (MIT + Commons Clause License v1.0, Copyright (c) 2026 David Haz).
+ * Pure finite CSS transform + opacity (zero animation libraries, zero RAF).
+ */
+@keyframes kota-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kota-row-enter {
+  animation: kota-row-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kota-row-exit {
+  opacity: 0;
+  transform: translateX(12px) scale(0.98);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+  pointer-events: none;
+}
+
+/* HoldButton pure CSS liquid progress fill */
+.hold-fill {
+  transform: scaleX(0);
+  transition-property: transform;
+  transition-timing-function: linear;
+}
+.hold-fill.is-holding {
+  transform: scaleX(1);
+}
+
+/*
+ * Specular Button — visual-only pure CSS adaptation inspired by React Bits `SpecularButton`
+ * (MIT + Commons Clause License v1.0, Copyright (c) 2026 David Haz).
+ * ZERO WebGL2, ZERO continuous animation loop, ZERO click delay for WebXR user activation.
+ */
+.specular-btn {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(165deg, #3f5039 0%, #33402f 55%, #273224 100%);
+  box-shadow:
+    0 6px 18px rgba(39, 50, 36, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(18, 24, 16, 0.28);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.specular-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 45%,
+    rgba(255, 255, 255, 0.04) 58%,
+    transparent 75%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .specular-btn:not(:disabled):hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow:
+      0 10px 24px rgba(39, 50, 36, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -1px 0 rgba(18, 24, 16, 0.28);
+  }
+
+  .specular-btn:not(:disabled):hover::after {
+    transform: translateX(110%);
+  }
+}
+
+.specular-btn:not(:disabled):active {
+  transform: translateY(0) scale(0.988);
+}
+
+.specular-btn:disabled {
+  background-image: none;
+  background-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spotlight-tile,
   .spotlight-tile::before,
   .rubber-thumb,
   .motion-safe-img,
   .page-fade-enter,
-  .details-chevron {
+  .details-chevron,
+  .kota-row-enter,
+  .kota-row-exit,
+  .hold-fill,
+  .specular-btn,
+  .specular-btn::after {
     transition: none !important;
     animation: none !important;
   }
 
-  .spotlight-tile:hover {
+  .spotlight-tile:hover,
+  .specular-btn:not(:disabled):hover {
     transform: none;
   }
 
