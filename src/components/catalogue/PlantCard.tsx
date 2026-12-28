@@ -1,4 +1,4 @@
-import { formatMegabytes } from '../../assets'
+import { formatMegabytes } from '../../assets/catalog'
 import type { PlantAsset } from '../../types/catalog'
 import { StatusBadge } from '../ui/StatusBadge'
 

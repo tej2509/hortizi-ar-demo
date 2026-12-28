@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { loadCatalog } from './assets'
+import { loadCatalog } from './assets/catalog'
 import { HomePage } from './pages/HomePage'
 import { useAppStore } from './store/useAppStore'
 

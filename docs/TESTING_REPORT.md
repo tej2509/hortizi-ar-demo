@@ -1,4 +1,24 @@
-# Testing Report — Phase 2
+# Testing Report — Phase 3
+
+## Phase 3 Automated Checks (2026-12-27)
+| Command | Exit Code | Result |
+| --- | :---: | --- |
+| `npm run typecheck` | `0` | 0 errors |
+| `npm run lint` | `0` | 0 warnings, 0 errors (43 files, 116 rules) |
+| `npm run test` | `0` | **7 test files, 35/35 tests passed** (309 ms) |
+| `npm run validate:assets` | `0` | 16/16 GLBs parsed (incl. 4 Draco WASM), 6/6 `plant_anchor` OK |
+| `npm run build` | `0` | Built in 795 ms (`index-*.js`: `261.41 kB` / `82.56 kB` gzip) |
+
+New tests: `tests/unit/xrSupport.test.ts` (6 tests), `tests/unit/xrLifecycle.test.ts` (4 tests), `tests/unit/hitTestMath.test.ts` (4 tests).
+
+## Phase 3 Browser Verification (`http://127.0.0.1:5174/`)
+- Default desktop fallback (`/`): Verified `3D Preview Fallback` / disabled `AR Unavailable`, 0 console errors, 50/50 network OK.
+- Dev emulator (`?xr-emulate=1`): Caught & fixed `not connected to three.js` (`h-0 w-0` canvas + StrictMode `store.destroy()`); re-verified clean `Start AR Session` → honest `Required AR feature unavailable` error (`hit-test` unsupported on Quest 3 emulator) → safe return to 3D Studio. 0 console errors, 50/50 network OK.
+
+## Physical Android ARCore Validation
+- **Status: PENDING** (not executed yet; see checklist in [PHASE_3_REPORT.md](./reports/PHASE_3_REPORT.md)).
+
+## Phase 2 Testing History
 
 ## Phase 1 Closure Runs (2026-12-27)
 - `npm run typecheck`: `EXIT 0`

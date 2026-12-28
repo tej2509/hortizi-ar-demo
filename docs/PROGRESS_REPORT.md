@@ -1,5 +1,15 @@
 # Progress Report
 
+## Phase 3 — Custom WebXR Proof of Concept (2026-12-27)
+- Phase 2 checkpoint verified and committed locally as `cc6eb9b feat: implement custom 3D rendering and plant-planter composition`.
+- Verified actual `@react-three/xr@6.6.32` APIs from installed `.d.ts` files (`createXRStore`, `useXRHitTest`, `useRequestXRAnchor`, `XRSpace`, `XRDomOverlay`).
+- Implemented pure feature detection (`xrSupport.ts`), 9-state lifecycle machine (`xrLifecycle.ts`), mobile-first `createHortiziXrStore` (`emulate: false`, `offerSession: false`, `hitTest: 'required'`), horizontal hit-test evaluation (`hitTestMath.ts`), lightweight `PlacementReticle`, conservative `ArLighting`, and lazy-loaded `ArExperience` / `ArSessionScene` reusing Phase 2 `AssetManager` and `composer.ts`.
+- Eliminated barrel imports & switched to native lazy code-splitting: **initial `index-*.js` reduced from `1,331.86 kB` (`370.24 kB` gzip) to `261.41 kB` (`82.56 kB` gzip)** (−80.4% raw / −77.7% gzip; zero XR/`iwer` on initial load).
+- Caught & fixed `ArExperience` canvas `h-0 w-0` + React 19 StrictMode `store.destroy()` bug during browser QA.
+- All automated checks pass: `typecheck` 0, `lint` 0 warnings/errors, `vitest` **35/35**, `validate:assets` 16/16, `build` 0.
+- **Physical Android ARCore validation is PENDING** (not executed yet; Phase 4 blocked until verified on physical hardware).
+- Full details: [docs/reports/PHASE_3_REPORT.md](./reports/PHASE_3_REPORT.md).
+
 ## Phase 2 — Custom 3D Rendering Foundation (2026-12-27)
 - Closed Phase 1: independent rerun of all checks + 36-URL HTTP Content-Type probe (`0` failures), documented earlier exit-code-1 causes, verified `D:/Hortizi/AR demo` unchanged, created local commit `8c17fe1 chore: initialize independent Hortizi AR customization project`.
 - Implemented reference-counted `AssetManager` (`src/assets/assetManager.ts`) with in-flight deduplication, shared geometry/texture cloning, cross-entry ownership tracking, LRU eviction, and StrictMode-safe disposal.

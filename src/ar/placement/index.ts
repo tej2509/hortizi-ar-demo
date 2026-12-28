@@ -1,2 +1,2 @@
-// Phase 3+ placeholder: WebXR hit-testing, placement reticle, and anchor attachment.
-export {}
+export { evaluateHitTestPose, smoothReticlePose } from './hitTestMath'
+export type { PlacementPose } from './hitTestMath'

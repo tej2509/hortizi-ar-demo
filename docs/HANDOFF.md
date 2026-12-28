@@ -30,5 +30,5 @@ VITE_ALLOWED_HOSTS=your-tunnel.example.com
 - `src/assets/gltfLoader.ts` — `GLTFLoader` + self-hosted `DRACOLoader` factory.
 - `scripts/validate-assets.mjs` — Headless GLB + Draco WASM + anchor validator.
 
-## Ready for Phase 3
-Phase 1 is committed locally (`8c17fe1`). Phase 2 is complete and verified across automated tests and live browser WebGL (see `docs/reports/PHASE_2_REPORT.md`). Await explicit user approval before starting Phase 3 (Custom WebXR Proof of Concept).
+## Ready for Physical Phase 3 Validation
+Phase 1 (`8c17fe1`) and Phase 2 (`cc6eb9b`) are committed locally. Phase 3 single-object WebXR PoC is **implemented and automated/browser-fallback verified**, awaiting **physical ARCore Android testing** over HTTPS (see checklist in `docs/reports/PHASE_3_REPORT.md`). Do not start Phase 4 until Phase 3 is physically validated and approved.

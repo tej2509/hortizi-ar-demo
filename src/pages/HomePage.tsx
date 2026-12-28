@@ -1,12 +1,19 @@
-import { useCallback, useState } from 'react'
-import { checkCompatibility, formatMegabytes, getPlantersForPlant } from '../assets'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { detectImmersiveArSupport, type XrSupportStatus } from '../ar/session/xrSupport'
+import { checkCompatibility, formatMegabytes, getPlantersForPlant } from '../assets/catalog'
 import { PlantCard } from '../components/catalogue/PlantCard'
 import { PlanterCard } from '../components/catalogue/PlanterCard'
 import { QrHandoff } from '../components/ui/QrHandoff'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { StudioViewer } from '../components/viewer'
 import type { CompositionReport } from '../scene/composition'
 import { useAppStore } from '../store/useAppStore'
+
+const LazyStudioViewer = lazy(() =>
+  import('../components/viewer/StudioViewer').then((m) => ({ default: m.StudioViewer })),
+)
+const LazyArExperience = lazy(() =>
+  import('../components/ar-ui/ArExperience').then((m) => ({ default: m.ArExperience })),
+)
 
 export function HomePage() {
   const catalog = useAppStore((s) => s.catalog)
@@ -21,6 +28,29 @@ export function HomePage() {
   const setViewerMode = useAppStore((s) => s.setViewerMode)
 
   const [lastReport, setLastReport] = useState<CompositionReport | null>(null)
+  const [arOpen, setArOpen] = useState(false)
+  const [arSupport, setArSupport] = useState<XrSupportStatus>({
+    supported: false,
+    code: 'checking',
+    isSecureContext: typeof window !== 'undefined' ? Boolean(window.isSecureContext) : false,
+    hasWebXr: typeof navigator !== 'undefined' && Boolean(navigator.xr),
+    message: 'Checking WebXR AR support…',
+  })
+
+  const emulateParam =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('xr-emulate') === '1'
+
+  useEffect(() => {
+    let active = true
+    detectImmersiveArSupport().then((status) => {
+      if (active) setArSupport(status)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const handleReportChange = useCallback((report: CompositionReport | null) => {
     setLastReport(report)
   }, [])
@@ -48,7 +78,7 @@ export function HomePage() {
           <span className="text-sm text-[var(--earth)]">AR Customization</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="accent">Phase 2 · 3D Studio</StatusBadge>
+          <StatusBadge tone="accent">Phase 3 · WebXR PoC</StatusBadge>
           <StatusBadge>Catalog v{catalog.schemaVersion}</StatusBadge>
         </div>
       </header>
@@ -56,16 +86,60 @@ export function HomePage() {
       <main className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
         {/* Primary Interactive 3D Studio */}
         <div className="space-y-5 min-w-0">
-          <StudioViewer
-            catalog={catalog}
-            plant={selectedPlant}
-            planter={selectedPlanter}
-            isBenchmark={viewerMode === 'benchmark'}
-            onToggleBenchmark={() =>
-              setViewerMode(viewerMode === 'benchmark' ? 'studio' : 'benchmark')
+          <Suspense
+            fallback={
+              <div className="flex h-[clamp(360px,56svh,600px)] items-center justify-center rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)]">
+                Loading 3D studio viewer…
+              </div>
             }
-            onReportChange={handleReportChange}
-          />
+          >
+            <LazyStudioViewer
+              catalog={catalog}
+              plant={selectedPlant}
+              planter={selectedPlanter}
+              isBenchmark={viewerMode === 'benchmark'}
+              onToggleBenchmark={() =>
+                setViewerMode(viewerMode === 'benchmark' ? 'studio' : 'benchmark')
+              }
+              onReportChange={handleReportChange}
+            />
+          </Suspense>
+
+          {/* WebXR AR Entry Card */}
+          <section
+            aria-label="Immersive WebXR AR launch"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-[var(--text-strong)]">
+                  View in Your Space (Custom WebXR AR)
+                </h2>
+                {arSupport.supported || emulateParam ? (
+                  <StatusBadge tone="accent">
+                    {emulateParam && !arSupport.supported ? 'Emulator Ready' : 'AR Ready'}
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge tone="warning">
+                    {arSupport.code === 'checking' ? 'Checking…' : '3D Preview Fallback'}
+                  </StatusBadge>
+                )}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text)]">
+                {emulateParam && !arSupport.supported
+                  ? 'Dev WebXR emulator flag (?xr-emulate=1) is enabled. Physical Android ARCore validation remains required.'
+                  : arSupport.message}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={!arSupport.supported && !emulateParam}
+              onClick={() => setArOpen(true)}
+              className="min-h-[44px] shrink-0 rounded-xl bg-[var(--accent)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {arSupport.supported || emulateParam ? 'Open AR View' : 'AR Unavailable'}
+            </button>
+          </section>
 
           {/* Plant Catalogue Grid */}
           <section aria-labelledby="plants-heading">
@@ -198,6 +272,23 @@ export function HomePage() {
           <QrHandoff shareUrl={shareUrl} label="Hortizi AR Customization" />
         </aside>
       </main>
+
+      {arOpen && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg)] text-sm font-medium text-[var(--text-strong)]">
+              Loading WebXR AR module…
+            </div>
+          }
+        >
+          <LazyArExperience
+            plant={selectedPlant}
+            planter={selectedPlanter}
+            supported={arSupport.supported}
+            onClose={() => setArOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
