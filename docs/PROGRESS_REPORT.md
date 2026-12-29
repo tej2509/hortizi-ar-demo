@@ -5,7 +5,7 @@
 - Verified **0 new runtime npm deps** vs Phase 5 (`a6e77ff`), **0 new WebGL contexts** (2 `<Canvas>` total), **0 dev-preview bytes** in production `dist/`, `emulate: false` default, capture-phase `beforexrselect` + `data-ar-ui` safeguards, `anchorGenRef`/`poseVersion` cleanup, and `D:/Hortizi/AR demo` unchanged.
 - All automated checks pass: `typecheck` 0, `lint` 0 warnings/errors (70 files), `vitest` **62/62** (11 files), `validate:assets` 16/16, `build` 0 (`index-*.js`: `309.63 kB` / `93.70 kB` gzip, **`+8.65 kB` gzip** total across all of Phase 6).
 - Full end-to-end browser smoke test passed (`0` console errors, `0` failed requests, mobile `390×844` zero horizontal overflow).
-- Deploying finalized Phase 6 build to `https://hortizi-ar-customization.vercel.app` (preserving Phase 5 `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` as rollback). **Physical Android testing pending before Phase 7.**
+- Deployed finalized Phase 6 commit `a06f43b` to `https://hortizi-ar-customization.vercel.app` (`dpl_HynbtAy1jH7eQFd1hGjcTSF3ia2R`, **44/44 live HTTPS checks passed** — Phase 5 `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` preserved as rollback). **Physical Android validation confirmed working by user (2026-12-29); published as independent private GitHub beta `v0.1.0-beta`.**
 - Full details: [docs/reports/PHASE_6_REPORT.md](./reports/PHASE_6_REPORT.md).
 
 ## Phase 6E — Immersive AR Liquid Glass Redesign & Object Locking (2026-12-28)

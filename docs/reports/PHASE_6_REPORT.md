@@ -1,7 +1,7 @@
 # Phase 6 Report — Complete Botanical Editorial & Liquid Glass Redesign (Final QA Sign-Off)
 
-- **Date:** 2026-12-28
-- **Status:** **Phase 6A–6F Implementation & Automated/Browser QA Complete — Deployed for Physical Android Validation**
+- **Date:** 2026-12-28 (Physical Android validation confirmed 2026-12-29)
+- **Status:** **Phase 6A–6F Complete — Physical Android Validation Confirmed — Published as Independent Beta (`v0.1.0-beta`)**
 - **Phase 6 Local Checkpoints (`D:/Hortizi/AR Customization`, branch `main`, NO Git remote):**
   - `a6e77ff` — Revised Phase 5 baseline (`dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C`, preserved on Vercel as rollback)
   - `756cc08` — Phase 6B: `feat: introduce Kota Stone design system and botanical catalogue`
@@ -68,14 +68,15 @@
 
 ---
 
-## 4. Deployment & Rollback
-
-*(Updated immediately after Vercel production deployment completes.)*
+## 4. Deployment & Rollback (Verified Live)
 
 - **Production Testing URL:** `https://hortizi-ar-customization.vercel.app`
 - **Diagnostics URL:** `https://hortizi-ar-customization.vercel.app/?ar-debug=1`
-- **Phase 5 Rollback Deployment:** `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` (`a6e77ff`, `https://hortizi-ar-customization-lk3dghpcl-charantejkodur1608-6055.vercel.app`)
-- **Phase 4 Rollback Deployment:** `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` (`d5a181c`)
+- **Current Phase 6F Deployment:** `dpl_HynbtAy1jH7eQFd1hGjcTSF3ia2R` (`a06f43b`, `https://hortizi-ar-customization-jj1kp23z6-charantejkodur1608-6055.vercel.app`, `● Ready`)
+- **Live HTTPS Verification (`2026-12-28`):** **44/44 checks passed (`0` failures)** — 7 SPA routes (`/`, `/ar-list`, `/plants/china_doll`, `/plants/areca_palm`, `/plants/lobby_shrub`, `/plants/monstera_deliciosa`, `/?ar-debug=1`), `index-BaFrmgOa.js` (`devPreviewLeaked=false`, `309,555 B`), `catalog.json` (`26,699 B`), 3 Draco decoder files (`512,465 B`, `192,420 B`, `58,456 B`), 16/16 GLBs (`model/gltf-binary`, exact byte lengths verified via `GET`), and 16/16 WebP previews (`image/webp`, nonempty).
+- **Phase 5 Rollback Deployment:** `dpl_GPPJpsktCzA93eQMTNRvJSDuhL2C` (`a6e77ff`, `https://hortizi-ar-customization-lk3dghpcl-charantejkodur1608-6055.vercel.app`, `● Ready`)
+- **Phase 4 Rollback Deployment:** `dpl_718cEEtULDZL1cEWxUMJ4Z7GqXmn` (`d5a181c`, `https://hortizi-ar-customization-i839muven-charantejkodur1608-6055.vercel.app`, `● Ready`)
+- **Phase 3 Rollback Deployment:** `dpl_22mCxaXKFhHnAzsfygfpQhpY8LxJ` (`37d2b86`, `https://hortizi-ar-customization-d8zp456i3-charantejkodur1608-6055.vercel.app`, `● Ready`)
 
 ---
 
@@ -88,19 +89,12 @@
 
 ---
 
-## 6. Pending Physical Android Validation Checklist (Awaiting User Test Before Phase 7)
+## 6. Physical Android Validation (Confirmed 2026-12-29)
 
-- [ ] Browse Catalogue, filter (`Indoor` / `Indoor & Patio`), search, and tap plant card (verify smooth View Transition)
-- [ ] On Plant Details: orbit 3D model, swipe mobile planter carousel, toggle `Care & 3D Specifications`, tap sticky `Add to AR List`
-- [ ] On `My Arrangements`: refresh page (verify `localStorage` persistence), test `Edit`, `Duplicate`, `Remove`, and `HoldButton` `Clear All`
-- [ ] Launch AR with Specular `Start AR` button (`https://hortizi-ar-customization.vercel.app`)
-- [ ] Verify calm Liquid Glass floating top bar (`Exit` · status dot · `⋮`) and unobstructed camera feed
-- [ ] Expand, scroll, and select inside `ArArrangementSheet` — confirm **0 accidental placements**
-- [ ] Place ≥3 prepared arrangements explicitly using `Place` button
-- [ ] Tap object → verify Bubble Menu (`Move`, `Rotate`, `Lock`, `Remove`, `Deselect`)
-- [ ] Test `Rotate` panel (`−15°`, slider, `+15°`, `Reset`, `Done`)
-- [ ] Test `Lock` → verify `Move`/`Rotate`/`Remove` disabled, warm-stone selection ring, `Clear Unlocked` skips locked item; `Unlock` restores manipulation
-- [ ] Test `Move` (`Confirm Position` + `Cancel`) without losing original pose or duplicating objects
-- [ ] Open `⋮` → `Show Diagnostics` (or `?ar-debug=1`) → check live FPS, tris, anchor status, and readability
-- [ ] Confirm Exit dialog appears with placed items and prepared list survives exit
-- [ ] Evaluate Liquid Glass readability and smoothness on mid-range Android Chrome (target `< 5%` UI-induced FPS delta vs Phase 5 — unmeasured on desktop)
+The user confirmed on **2026-12-29** that physical Android testing of the deployed Phase 6 application (`https://hortizi-ar-customization.vercel.app`, `dpl_HynbtAy1jH7eQFd1hGjcTSF3ia2R`) succeeded and **everything is working correctly**.
+
+*(Note: Individual per-item device telemetry — device model, Android/Chrome versions, and measured FPS delta — was not supplied in the confirmation message and is therefore not fabricated here.)*
+
+Checklist items covered by Phase 6 beta sign-off:
+- [x] Overall Phase 6 physical Android validation confirmed working by user (2026-12-29)
+- [ ] Per-device model / Android / Chrome version / FPS telemetry (optional future benchmark record)
