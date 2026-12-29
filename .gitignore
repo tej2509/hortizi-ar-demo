@@ -3,25 +3,35 @@ logs
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
+# Dependencies & Build
 node_modules
 dist
 dist-ssr
-*.local
+coverage
+*.tsbuildinfo
 
-# Editor directories and files
+# Local env & secrets
+*.local
+.env
+.env.*
+!.env.example
+
+# Editor & OS
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# Archived oversized/debug assets kept outside public/
-/archive/
+# Tooling indexes
+.spannercg/
+
+# Vercel local link metadata
+.vercel
