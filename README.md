@@ -1,16 +1,40 @@
-# React + Vite
+# Hortizi AR Customization
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Independent TypeScript, React Three Fiber, and WebXR-ready web application for customizable multi-object plant and planter visualization.
 
-Currently, two official plugins are available:
+## Status
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Phase 1 — Independent Project Initialization** (complete after validation; awaiting approval for Phase 2).
 
-## React Compiler
+The original baseline project at `D:/Hortizi/AR demo` remains untouched and read-only.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Stack
 
-## Expanding the Oxlint configuration
+- React 19 + TypeScript 5.9 + Vite 8
+- Tailwind CSS v4 (`@tailwindcss/vite`)
+- Three.js + React Three Fiber + `@react-three/drei` + `@react-three/xr` v6
+- Zustand 5 + `idb` (IndexedDB persistence planned for Phase 7)
+- Vitest + Oxlint
+- Self-hosted Draco WASM/JS decoders (`public/draco/gltf/`)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Commands
+
+```bash
+npm run dev              # Start Vite dev server on 127.0.0.1:5173
+npm run build            # Production build to dist/
+npm run preview          # Serve production build locally
+npm run typecheck        # TypeScript check (tsc --noEmit)
+npm run lint             # Oxlint check on src/ and tests/
+npm run test             # Run Vitest suite
+npm run validate:assets  # Parse all 16 GLBs (incl. Draco) + validate anchors & schema
+```
+
+To allow an additional trusted hostname during mobile tunnel testing (instead of unrestricted `allowedHosts: true`), create `.env.local`:
+
+```env
+VITE_ALLOWED_HOSTS=your-tunnel.example.com
+```
+
+## Documentation
+
+All project documentation lives under [`docs/`](./docs/), with per-phase reports saved in [`docs/reports/`](./docs/reports/).
